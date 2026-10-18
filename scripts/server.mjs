@@ -107,14 +107,18 @@ export function createServer() {
           headers['Accept-Ranges'] = 'bytes';
           headers['Content-Length'] = end - start + 1;
           res.writeHead(206, headers);
-          fs.createReadStream(filePath, {start, end}).pipe(res);
+          const stream = fs.createReadStream(filePath, {start, end});
+          stream.on('error', () => res.destroy());
+          stream.pipe(res);
         } catch (error) {
           res.writeHead(400); return res.end('Bad Request');
         }
       } else {
         headers['Content-Length'] = stat.size;
         res.writeHead(200, headers);
-        fs.createReadStream(filePath).pipe(res);
+        const stream = fs.createReadStream(filePath);
+        stream.on('error', () => res.destroy());
+        stream.pipe(res);
       }
     });
   });
