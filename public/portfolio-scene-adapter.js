@@ -15,9 +15,9 @@
   const gridColors={uGridCore:[.72,.87,1],uGridGlowA:[.16,.43,.72],uGridGlowB:[.32,.63,.9],uGridNodeCol:[.60,.80,1]};
   function styleTerrain(){
    for(const render of terrainRenderers)for(const instance of render.meshInstances){
-    const material=instance.material;if(!material)return;
-    for(const key in gridColors)material.setParameter(key,gridColors[key]);
+    const material=instance.material;if(!material)continue;
     if(styledTerrain.has(material))continue;
+    for(const key in gridColors)material.setParameter(key,gridColors[key]);
     const chunks=material.getShaderChunks(pc.SHADERLANGUAGE_GLSL);
     const chunk=chunks.get('diffusePS')||pc.shaderChunks.diffusePS;
     if(chunk.includes('alpineLuma')){styledTerrain.add(material);continue;}

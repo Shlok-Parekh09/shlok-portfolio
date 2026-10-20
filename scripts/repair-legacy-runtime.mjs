@@ -5,6 +5,8 @@ const root=path.resolve(import.meta.dirname,'..');
 const filename=path.join(root,'public/__game-scripts.js');
 let code=fs.readFileSync(filename,'utf8');
 const repairs=[
+ ['SceneManager.SEGMENTS.slice(0,1).forEach((function(t){var n=t.end-t.start;e.push(t.start+.25*n)})),this._warmPts=e',
+  'SceneManager.SEGMENTS.slice(0,1).forEach((function(t){var n=t.end-t.start;e.push(t.start+.25*n)})),e.push(.19),this._warmPts=e'],
  [',EventBus.emit("audio:play",{track:"datacenter",fadeIn:1})',''],
  [',EventBus.emit("audio:play",{track:"chip",fadeIn:1})',''],
  [',EventBus.emit("audio:play",{track:"ui",fadeIn:.8})',''],

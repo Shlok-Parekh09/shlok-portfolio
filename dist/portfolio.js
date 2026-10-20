@@ -6,10 +6,11 @@ ShlokPortfolio.prototype.initialize = function () {
   this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.canvas=this.app.graphicsDevice.canvas;this.audioManager=this.entity.script.audioManager;this.originalMaster=this.audioManager.masterVolume;
   this.buildInterface();this.buildRoom();this.buildEnding();
+  window.installRecruiterTour?.(this);
   window.installPortfolioScene?.(this.app);
   this.listen(window,'keydown',e=>{if(this.laptopFocused){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();this.room?.blurLaptop();}}},{capture:true});
   this.listen(window,'resize',()=>this.layout());this.listen(window,'pointerup',e=>this.pickProject(e));
-  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>this.navigateChapter(),1600);this.cleanups.push(()=>clearTimeout(timer));});
+  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>{if(!window.__recruiterTourRequested)this.navigateChapter();},1600);this.cleanups.push(()=>clearTimeout(timer));});
   this.listen(window,'hashchange',()=>{if(this.audioUnlocked)this.navigateChapter();});
   this.listen(document,'visibilitychange',()=>{if(document.hidden){this.music.pause();this.song.pause();}else this.syncAudio();});
   this.bus('scroll:progress',p=>this.onProgress(p));this.bus('maphud:layout',rect=>this.layoutSkills(rect));
@@ -54,14 +55,23 @@ ShlokPortfolio.prototype.buildRoom=function(){
   this.roomLoading=this.el('div','sp-room-loading','Opening the room…',this.roomHost);this.roomLoading.setAttribute('role','status');
   const caption=this.el('div','sp-room-caption','',this.roomHost);this.roomEyebrow=this.el('span','sp-eyebrow','02 / THE LEARNING ROOM',caption);this.roomTitle=this.el('h2','','A space for curiosity.',caption);
   this.roomHint=this.el('p','','Scroll to explore the PC archive. Select the laptop for music.',caption);
+  // Mobile swipe hint — shows a bouncing finger icon, hides on first scroll/touch
+  const swipeHint=this.el('div','sp-swipe-hint','',this.roomHost);
+  const swipeFinger=this.el('div','sp-swipe-finger','👆',swipeHint);
+  this.el('span','sp-swipe-label','Swipe to explore',swipeHint);
+  let swipeHintDismissed=false;
+  const dismissSwipeHint=()=>{if(swipeHintDismissed)return;swipeHintDismissed=true;swipeHint.classList.add('is-gone');setTimeout(()=>{swipeHint.hidden=true;},450);};
+  this.cleanups.push(EventBus.on('scroll:progress',p=>{if(p>0.01)dismissSwipeHint();})._off||(() => {}));
+  this.roomHost.addEventListener('touchstart',dismissSwipeHint,{once:true,passive:true});
+  setTimeout(dismissSwipeHint,4000);
   this.laptopAccess=this.el('div','sp-laptop-access','',this.roomHost);
-  this.nightMode=false;
-  this.lightButton=this.button('☀ MORNING','Switch to night lighting',this.roomHost,()=>{
+  this.nightMode=true;
+  this.lightButton=this.button('☾ NIGHT','Switch to morning lighting',this.roomHost,()=>{
    this.nightMode=!this.nightMode;this.room?.setNight(this.nightMode);
    this.lightButton.textContent=this.nightMode?'☾ NIGHT':'☀ MORNING';
    this.lightButton.setAttribute('aria-pressed',String(this.nightMode));
    this.lightButton.setAttribute('aria-label',this.nightMode?'Switch to morning lighting':'Switch to night lighting');
-  });this.lightButton.classList.add('sp-room-light');this.lightButton.setAttribute('aria-pressed','false');
+  });this.lightButton.classList.add('sp-room-light');this.lightButton.setAttribute('aria-pressed','true');
    this.laptopAccess.innerHTML=`
  <style>
    .sp-player { position:absolute; bottom:24px; right:24px; display:flex; flex-direction:column; align-items:center; user-select:none; color:#000; pointer-events:auto; }

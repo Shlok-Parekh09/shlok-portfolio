@@ -217,6 +217,15 @@ pc.script.createLoadingScreen(function (app) {
         ctaSlot.id = 'custom-cta-slot';
         ctaSlot.appendChild(cta);
         titleGroup.appendChild(ctaSlot);
+        var recruiter = document.createElement('button');
+        recruiter.type = 'button';
+        recruiter.id = 'recruiter-start';
+        recruiter.textContent = 'RECRUITER SLIDESHOW →';
+        recruiter.addEventListener('click', function () {
+            window.__recruiterTourRequested = true;
+            cta.click();
+        });
+        ctaSlot.appendChild(recruiter);
 
         // CTA HOVER → tell the live scene to slowly push the background video in
         // (videoEarth.js listens for these). Reverts on leave (and on click, which
