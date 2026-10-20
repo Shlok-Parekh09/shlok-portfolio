@@ -29,7 +29,7 @@ window.PORTFOLIO_CONTENT = {
   projects: [
     { id: 'synphi', title: 'SynPhi', category: 'AI · Deepfake detection', image: '/portfolio/projects/1.deepfake.png', summary: 'Forensic analysis of audio, video, and images.', description: '', tags: ['Media forensics', 'AI'], url: 'https://ai-deepfake-detector-three.vercel.app/', repository: 'https://github.com/Shlok-Parekh09/AI_Deepfake_Detector' },
     { id: 'anobis', title: 'ANOBIS', category: 'AI · Document forensics', image: '/portfolio/projects/2.banking_and_fraud_detection.png', summary: 'Offline-first investigation and document fraud analysis.', description: '', tags: ['Fraud detection', 'Offline AI'], url: 'https://real-time-anomaly-detection-omega.vercel.app/', repository: 'https://github.com/Shlok-Parekh09/Real-Time-Anomaly_Detection' },
-    { id: 'matrix', title: 'The Matrix 26', category: 'Web · Interactive experience', image: '/portfolio/projects/3.matrix_website.png', summary: 'An interactive game-theory challenge website.', description: '', tags: ['Game theory', 'Web experience'], url: 'https://the-matrix-26.vercel.app/', repository: 'https://github.com/Shlok-Parekh09/The-Matrix-26' },
+    { id: 'custbuds', title: 'CustBuds CRM', category: 'AI · Customer relationship management', image: '/portfolio/projects/3.ai_based_crm.png', summary: 'A customer relationship management portal.', description: '', tags: ['CRM', 'Web experience'], url: 'https://custbuds.web.app/', repository: 'https://github.com/Shlok-Parekh09/AI_based_CRM' },
   ],
   songs: [
     { title: 'We Will Meet Again', artist: '', src: '/portfolio/music/We will Meet Again.mp3', logo: '/logos/we_will_meet_again.jpg' },
