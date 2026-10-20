@@ -5,6 +5,8 @@ ShlokPortfolio.prototype.initialize = function () {
   this.certificateIndex=0;this.projectIndex=0;this.skillIndex=-1;this.endingActive=false;this.endingIndex=0;this.songIndex=0;
   this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.canvas=this.app.graphicsDevice.canvas;this.audioManager=this.entity.script.audioManager;this.originalMaster=this.audioManager.masterVolume;
+  this.scrollController=this.app.root.findComponents('script').map(component=>component.scrollManager).find(Boolean);
+  this.originalSnapEnabled=this.scrollController?.snapEnabled;
   this.buildInterface();this.buildRoom();this.buildEnding();
   window.installRecruiterTour?.(this);
   window.installPortfolioScene?.(this.app);
@@ -279,6 +281,9 @@ ShlokPortfolio.prototype.syncAudio=function(){
 ShlokPortfolio.prototype.applyIris=function(){if(!this.ending)return;const iris=this.T.iris(this.progress),radius=Math.hypot(innerWidth,innerHeight)/2+4;this.ending.style.clipPath=`circle(${radius*iris.reveal}px at 50% 50%)`;this.ending.style.filter=`saturate(${iris.color}) brightness(${.62+iris.color*.38})`;if(iris.reveal===1.0){this.canvas.style.opacity='0';}else{this.canvas.style.opacity='1';}};
 ShlokPortfolio.prototype.onProgress=function(p){
   if(window.__sceneWarmup)return;this.progress=p;const T=this.T;
+  // Idle snapping at .545 used to open the monitor aperture with no user input.
+  // Keep the whole project-to-certificate handoff driven by scroll progress.
+  if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.60);
   // Do not decode the second 3D scene during the diamond landing (.14–.198).
   if(p>=.218)this.loadRoom?.();
   if(p>=.62)this.loadContact?.();

@@ -209,17 +209,16 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   uniforms.dissolve.value=0;
   const nextClipKey=progress>=.535?`${progress.toFixed(6)}:${width}:${height}`:'none';
   if(nextClipKey!==clipKey){clipKey=nextClipKey;
-  const expand=smooth(range(progress,.548,.583));
   camera.updateMatrixWorld();monitor.updateMatrixWorld(true);
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   for(const corner of monitorCorners){projectedCorner.copy(corner).project(camera);minX=Math.min(minX,projectedCorner.x);maxX=Math.max(maxX,projectedCorner.x);minY=Math.min(minY,projectedCorner.y);maxY=Math.max(maxY,projectedCorner.y);}
   const l=(minX+1)*width/2,r=(maxX+1)*width/2,top=(1-maxY)*height/2,bottom=(1-minY)*height/2;
-  // Cut a rectangular aperture through the room to the actual live realm below.
-  // It opens inside the monitor first, then grows diagonally to all four edges.
+  // One continuous, reversible expansion; no separate opening/expanding phases
+  // that stop briefly at the monitor edge or advance on their own timer.
   if(progress>=.535){
-   const opening=smooth(range(progress,.535,.548)),cx=(l+r)/2,cy=(top+bottom)/2;
-   const x0=(cx+(l-cx)*opening)*(1-expand),x1=(cx+(r-cx)*opening)*(1-expand)+width*expand;
-   const y0=(cy+(top-cy)*opening)*(1-expand),y1=(cy+(bottom-cy)*opening)*(1-expand)+height*expand;
+   const opening=smooth(range(progress,.535,.583)),cx=(l+r)/2,cy=(top+bottom)/2;
+   const x0=cx*(1-opening),x1=cx+(width-cx)*opening;
+   const y0=cy*(1-opening),y1=cy+(height-cy)*opening;
    host.style.clipPath=`polygon(evenodd,0px 0px,${width}px 0px,${width}px ${height}px,0px ${height}px,0px 0px,${x0}px ${y0}px,${x1}px ${y0}px,${x1}px ${y1}px,${x0}px ${y1}px,${x0}px ${y0}px)`;
   }else host.style.clipPath='none';
   }
