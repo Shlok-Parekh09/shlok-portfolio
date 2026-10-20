@@ -51,7 +51,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  const mobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:1.65));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.4));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
  const canvas=renderer.domElement;canvas.className='sp-room-canvas';canvas.setAttribute('aria-label','Shlok’s 3D room. Scroll through certificates on the PC; select the laptop to choose music.');host.prepend(canvas);
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c6a2a1');
  const camera=new THREE.PerspectiveCamera(58,1,.05,80);
@@ -63,13 +63,14 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   textures.loadAsync(base+'bakedTextureDaycmp.webp'),textures.loadAsync(base+'roomTextureNightcmp.webp'),textures.loadAsync(base+'roomTextureLightMapcmp.webp'),Promise.all(content.projects.map(c=>image(c.image))),Promise.all(content.songs.map(s=>s.logo?image(s.logo):Promise.resolve(null)))
  ]);
  for(const t of [day,night,light]){t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
- let nightTarget=0;
+ let nightTarget=1;
+ host.dataset.lighting='night';
  // Resample a clean plank in the atlas where the removed console's baked shadow
  // remains. This modifies the existing floor surface, not an overlay/platform.
  const floorVertex=vertex.replace('varying vec2 vUv;','varying vec2 vUv; varying vec3 floorWorld;').replace('vUv=uv;','vUv=uv;floorWorld=(modelMatrix*vec4(position,1.)).xyz;');
  const floorFragment=bakedFragment.replace('varying vec2 vUv;','varying vec2 vUv; varying vec3 floorWorld;').replace('void main(){','void main(){vec2 sampleUv=vUv;if(floorWorld.y>.125&&floorWorld.y<.135&&floorWorld.x>-.15&&floorWorld.x<5.28&&floorWorld.z< -2.80&&floorWorld.z> -4.061){vec2 tile=fract(vec2((floorWorld.x+.9634)/3.723,(floorWorld.z+4.0543)/.6258));sampleUv=vec2(mix(.180,.270,tile.x),mix(.309,.315,tile.y));}').replaceAll('texture2D(dayMap,vUv)','texture2D(dayMap,sampleUv)').replaceAll('texture2D(nightMap,vUv)','texture2D(nightMap,sampleUv)').replaceAll('texture2D(lightMap,vUv)','texture2D(lightMap,sampleUv)');
  // Use the authored wood and its day/night lighting, without a flat colour override.
- const baked=new THREE.ShaderMaterial({uniforms:{dayMap:{value:day},nightMap:{value:night},lightMap:{value:light},nightMix:{value:0}},vertexShader:floorVertex,fragmentShader:floorFragment.replaceAll('floorWorld.y<.135','floorWorld.y<.151')});
+ const baked=new THREE.ShaderMaterial({uniforms:{dayMap:{value:day},nightMap:{value:night},lightMap:{value:light},nightMix:{value:1}},vertexShader:floorVertex,fragmentShader:floorFragment.replaceAll('floorWorld.y<.135','floorWorld.y<.151')});
  const source=room.scene;source.updateMatrixWorld(true);
  let removedTriangles=0;
  for(const name of ['roomFurniture','deskShelfStuf']){const mesh=source.getObjectByName(name);removedTriangles+=removeTelevision(mesh);mesh.material=baked;scene.add(mesh);}
@@ -208,17 +209,16 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   uniforms.dissolve.value=0;
   const nextClipKey=progress>=.535?`${progress.toFixed(6)}:${width}:${height}`:'none';
   if(nextClipKey!==clipKey){clipKey=nextClipKey;
-  const expand=smooth(range(progress,.548,.583));
   camera.updateMatrixWorld();monitor.updateMatrixWorld(true);
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   for(const corner of monitorCorners){projectedCorner.copy(corner).project(camera);minX=Math.min(minX,projectedCorner.x);maxX=Math.max(maxX,projectedCorner.x);minY=Math.min(minY,projectedCorner.y);maxY=Math.max(maxY,projectedCorner.y);}
   const l=(minX+1)*width/2,r=(maxX+1)*width/2,top=(1-maxY)*height/2,bottom=(1-minY)*height/2;
-  // Cut a rectangular aperture through the room to the actual live realm below.
-  // It opens inside the monitor first, then grows diagonally to all four edges.
+  // One continuous, reversible expansion; no separate opening/expanding phases
+  // that stop briefly at the monitor edge or advance on their own timer.
   if(progress>=.535){
-   const opening=smooth(range(progress,.535,.548)),cx=(l+r)/2,cy=(top+bottom)/2;
-   const x0=(cx+(l-cx)*opening)*(1-expand),x1=(cx+(r-cx)*opening)*(1-expand)+width*expand;
-   const y0=(cy+(top-cy)*opening)*(1-expand),y1=(cy+(bottom-cy)*opening)*(1-expand)+height*expand;
+   const opening=smooth(range(progress,.535,.583)),cx=(l+r)/2,cy=(top+bottom)/2;
+   const x0=cx*(1-opening),x1=cx+(width-cx)*opening;
+   const y0=cy*(1-opening),y1=cy+(height-cy)*opening;
    host.style.clipPath=`polygon(evenodd,0px 0px,${width}px 0px,${width}px ${height}px,0px ${height}px,0px 0px,${x0}px ${y0}px,${x1}px ${y0}px,${x1}px ${y1}px,${x0}px ${y1}px,${x0}px ${y0}px)`;
   }else host.style.clipPath='none';
   }

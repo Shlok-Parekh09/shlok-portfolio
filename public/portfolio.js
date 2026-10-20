@@ -5,11 +5,14 @@ ShlokPortfolio.prototype.initialize = function () {
   this.certificateIndex=0;this.projectIndex=0;this.skillIndex=-1;this.endingActive=false;this.endingIndex=0;this.songIndex=0;
   this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.canvas=this.app.graphicsDevice.canvas;this.audioManager=this.entity.script.audioManager;this.originalMaster=this.audioManager.masterVolume;
+  this.scrollController=this.app.root.findComponents('script').map(component=>component.scrollManager).find(Boolean);
+  this.originalSnapEnabled=this.scrollController?.snapEnabled;
   this.buildInterface();this.buildRoom();this.buildEnding();
+  window.installRecruiterTour?.(this);
   window.installPortfolioScene?.(this.app);
   this.listen(window,'keydown',e=>{if(this.laptopFocused){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();this.room?.blurLaptop();}}},{capture:true});
   this.listen(window,'resize',()=>this.layout());this.listen(window,'pointerup',e=>this.pickProject(e));
-  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>this.navigateChapter(),1600);this.cleanups.push(()=>clearTimeout(timer));});
+  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>{if(!window.__recruiterTourRequested)this.navigateChapter();},1600);this.cleanups.push(()=>clearTimeout(timer));});
   this.listen(window,'hashchange',()=>{if(this.audioUnlocked)this.navigateChapter();});
   this.listen(document,'visibilitychange',()=>{if(document.hidden){this.music.pause();this.song.pause();}else this.syncAudio();});
   this.bus('scroll:progress',p=>this.onProgress(p));this.bus('maphud:layout',rect=>this.layoutSkills(rect));
@@ -64,13 +67,13 @@ ShlokPortfolio.prototype.buildRoom=function(){
   this.roomHost.addEventListener('touchstart',dismissSwipeHint,{once:true,passive:true});
   setTimeout(dismissSwipeHint,4000);
   this.laptopAccess=this.el('div','sp-laptop-access','',this.roomHost);
-  this.nightMode=false;
-  this.lightButton=this.button('☀ MORNING','Switch to night lighting',this.roomHost,()=>{
+  this.nightMode=true;
+  this.lightButton=this.button('☾ NIGHT','Switch to morning lighting',this.roomHost,()=>{
    this.nightMode=!this.nightMode;this.room?.setNight(this.nightMode);
    this.lightButton.textContent=this.nightMode?'☾ NIGHT':'☀ MORNING';
    this.lightButton.setAttribute('aria-pressed',String(this.nightMode));
    this.lightButton.setAttribute('aria-label',this.nightMode?'Switch to morning lighting':'Switch to night lighting');
-  });this.lightButton.classList.add('sp-room-light');this.lightButton.setAttribute('aria-pressed','false');
+  });this.lightButton.classList.add('sp-room-light');this.lightButton.setAttribute('aria-pressed','true');
    this.laptopAccess.innerHTML=`
  <style>
    .sp-player { position:absolute; bottom:24px; right:24px; display:flex; flex-direction:column; align-items:center; user-select:none; color:#000; pointer-events:auto; }
@@ -278,6 +281,9 @@ ShlokPortfolio.prototype.syncAudio=function(){
 ShlokPortfolio.prototype.applyIris=function(){if(!this.ending)return;const iris=this.T.iris(this.progress),radius=Math.hypot(innerWidth,innerHeight)/2+4;this.ending.style.clipPath=`circle(${radius*iris.reveal}px at 50% 50%)`;this.ending.style.filter=`saturate(${iris.color}) brightness(${.62+iris.color*.38})`;if(iris.reveal===1.0){this.canvas.style.opacity='0';}else{this.canvas.style.opacity='1';}};
 ShlokPortfolio.prototype.onProgress=function(p){
   if(window.__sceneWarmup)return;this.progress=p;const T=this.T;
+  // Idle snapping at .545 used to open the monitor aperture with no user input.
+  // Keep the whole project-to-certificate handoff driven by scroll progress.
+  if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.60);
   // Do not decode the second 3D scene during the diamond landing (.14–.198).
   if(p>=.218)this.loadRoom?.();
   if(p>=.62)this.loadContact?.();

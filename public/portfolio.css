@@ -255,6 +255,27 @@ body[data-portfolio-phase='ending'] #pc-overlay-audio { color: white !important;
   text-transform: uppercase;
   text-shadow: 0 1px 8px rgba(0,0,0,.7);
 }
+.recruiter-tour{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top));z-index:10000;max-width:calc(100vw - 32px);font:13px system-ui;color:#fff;pointer-events:auto}
+.recruiter-tour button,.recruiter-tour select{min-height:44px;border:1px solid #718096;border-radius:10px;background:#101b2e;color:#fff;padding:8px 12px;font:inherit;cursor:pointer}
+.recruiter-tour button:focus-visible,.recruiter-tour select:focus-visible{outline:3px solid #a7dfff;outline-offset:2px}
+.recruiter-tour button:disabled{opacity:.45;cursor:default}
+.recruiter-tour>div:not([hidden]){display:flex;gap:6px;margin-top:6px;padding:6px;background:#101b2ef5;border-radius:12px}
+.recruiter-tour select{min-width:0;max-width:250px;flex:1}
+@media(max-width:768px){
+ .recruiter-tour{left:8px;top:calc(6px + env(safe-area-inset-top));max-width:calc(100vw - 16px);font-size:11px}
+ .recruiter-tour select{width:140px}
+ .recruiter-tour button{padding:8px}
+ .sp-room-caption{top:calc(120px + env(safe-area-inset-top));max-width:calc(100vw - 32px)}
+ .sp-contact{max-height:calc(100dvh - 150px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+ .sp-skill-tools{flex-wrap:wrap}
+ .sp-skills-glass{overflow-y:auto;overscroll-behavior:contain}
+}
+#custom-cta-slot{gap:20px;flex-wrap:wrap;height:auto!important;min-height:60px}
+#recruiter-start{display:none;min-height:60px;padding:18px 26px;border:1px solid #ffffff90;background:#09142199;color:white;font:12px monospace;letter-spacing:.12em;cursor:pointer;pointer-events:auto}
+#custom-splash-wrapper.loaded #recruiter-start{display:block}
+#recruiter-start:hover{background:#ffffff20}
+#recruiter-start:focus-visible{outline:2px solid white;outline-offset:5px}
+@media(max-width:600px){#custom-cta-slot{gap:12px}#recruiter-start{min-height:44px;padding:14px 20px;font-size:10px}}
 /* Only show on touch / narrow screens */
 @media (pointer: coarse), (max-width: 768px) {
   .sp-swipe-hint { display: flex; }
