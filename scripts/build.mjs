@@ -2,6 +2,7 @@ import { cp, mkdir, stat, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './build-room.mjs';
+import './build-hall.mjs';
 import {buildSolves} from './build-solves.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 await buildSolves();

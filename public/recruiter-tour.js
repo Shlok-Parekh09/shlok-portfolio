@@ -1,7 +1,7 @@
 (function(){
  window.installRecruiterTour=function(owner){
   // Read the intro before the authored .16–.20 diamond flight, never mid-flight.
-  const stops=[.158,...owner.content.skills.map((_,i)=>.216+i*.052/owner.content.skills.length),.315,
+  const stops=[.158,...owner.content.skills.map((_,i)=>.216+i*.052/owner.content.skills.length),.289,.302,.315,.347,
    ...owner.content.projects.map((_,i)=>.385+i*.14/Math.max(1,owner.content.projects.length-1)),
    ...owner.content.certificates.map((_,i)=>.59+i*.11/Math.max(1,owner.content.certificates.length-1)),.75];
   const nav=document.createElement('nav');nav.hidden=true;nav.className='recruiter-tour';nav.setAttribute('aria-label','Automatic recruiter tour');
@@ -11,7 +11,7 @@
   const bands=[
    {end:.14,speed:.075},{end:.158,speed:.018},
    {end:.214,speed:.075},{end:.268,speed:.018},
-   {end:.385,speed:.075},{end:.525,speed:.018},
+   {end:.338,speed:.015},{end:.385,speed:.075},{end:.525,speed:.018},
    {end:.59,speed:.075},{end:.704,speed:.018},
    {end:.75,speed:.075}
   ];

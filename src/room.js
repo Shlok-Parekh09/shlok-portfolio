@@ -16,9 +16,17 @@ const bakedFragment=`varying vec2 vUv;uniform sampler2D dayMap;uniform sampler2D
 }`.replace(';#include',';\n#include');
 
 // Screen-only transition: the last credential stays flat while electricity erases it.
-const screenFragment=`varying vec2 vUv;uniform sampler2D screen;uniform float dissolve;uniform float time;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-void main(){vec2 uv=vec2(1.0 - vUv.x, vUv.y);float noise=hash(floor(uv*vec2(70.,40.)));float edge=dissolve*1.4-uv.x-.15*sin(uv.y*23.+time*8.);vec4 c=texture2D(screen,uv);float scan=.985+.015*sin(uv.y*900.);c.rgb*=scan;float bolt=1.-smoothstep(.008,.035,abs(edge+noise*.06));c.rgb+=vec3(.36,.72,1.)*bolt*2.*step(.001,dissolve);c.rgb*=1.-smoothstep(.015,.08,edge)*step(.001,dissolve);gl_FragColor=vec4(c.rgb,1.);
+const screenFragment=`varying vec2 vUv;uniform sampler2D screen;uniform float shutdown;
+void main(){
+ vec2 uv=vec2(1.0-vUv.x,vUv.y);
+ float band=1.0-smoothstep(0.,.82,shutdown);
+ float line=1.0-smoothstep(.78,1.,shutdown);
+ vec2 d=abs(uv-.5)*2.;
+ float mask=(1.-smoothstep(band,band+.009,d.y))*(1.-smoothstep(line,line+.01,d.x));
+ uv.y=.5+(uv.y-.5)/max(.003,band);
+ vec3 rgb=texture2D(screen,clamp(uv,0.,1.)).rgb;
+ rgb=mix(rgb,vec3(.62,.81,1.),smoothstep(.55,.81,shutdown));
+ gl_FragColor=vec4(rgb*mask*line,1.);
 #include <colorspace_fragment>
 }`;
 
@@ -90,7 +98,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  });
  // No author photos, photo-frame display texture, TV, emulator, or wall profile icons are imported.
  const certificate=canvasTexture(1800,1014),laptop=canvasTexture(1200,720);
- const uniforms={screen:{value:certificate.texture},dissolve:{value:0},time:{value:0}};
+ const uniforms={screen:{value:certificate.texture},shutdown:{value:0}};
  const monitor=source.getObjectByName('monitor');monitor.material=new THREE.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:screenFragment,side:THREE.DoubleSide});scene.add(monitor);
  laptop.texture.flipY = false;
  const musicScreen=source.getObjectByName('laptop');musicScreen.material=new THREE.MeshBasicMaterial({map:laptop.texture,toneMapped:false,side:THREE.DoubleSide});scene.add(musicScreen);
@@ -100,6 +108,21 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(70,70),new THREE.MeshBasicMaterial({color:'#9e674c'}));floor.rotation.x=-Math.PI/2;floor.position.y=-.035;scene.add(floor);
  const back=new THREE.Mesh(new THREE.PlaneGeometry(70,20),new THREE.MeshBasicMaterial({color:'#b47d81'}));back.rotation.y=Math.PI;back.position.set(0,5,4.33);scene.add(back);
  const left=new THREE.Mesh(new THREE.PlaneGeometry(70,20),new THREE.MeshBasicMaterial({color:'#d0cbc1'}));left.rotation.y=Math.PI/2;left.position.set(-5.60,5,0);scene.add(left);
+ // Guides on the underside of the server hatch, aligned with the descent.
+ const hatchFloor=new THREE.Color('#d8a579');
+ const access=new THREE.Group();
+ access.position.set(3.1,5.6,-2.65);access.rotation.y=Math.PI*.75;scene.add(access);
+ function fitting(x,y,z,w,h,d,color){
+  const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,metalness:.36,roughness:.48}));
+  part.position.set(x,y,z);access.add(part);
+ }
+ for(const side of [-1,1]){
+  fitting(side*.76,0,0,.12,.12,1.86,0x343941);
+  fitting(0,0,side*.87,1.4,.12,.12,0x343941);
+  fitting(.71,-2.45,side*.39,.066,4.9,.066,0x575c62);
+  fitting(.71,-4.7,side*.39,.073,.23,.073,0xe3ae62);
+ }
+ for(let i=0;i<14;i++)fitting(.71,-.25-i*.34,0,.065,.044,.78,0x92979d);
  const tv=createRoomTV(scene,content.roomTV);
  let pikachu=null,mixer=null,musicPlaying=false,musicTitle='',groundCharacter=()=>{};
  const characterFill=new THREE.HemisphereLight('#e9f4ff','#a18b69',2.0);scene.add(characterFill);
@@ -134,10 +157,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  },undefined,error=>console.warn('Pikachu could not load',error));
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),target=new THREE.Vector3(),desiredPos=new THREE.Vector3(),desiredTarget=new THREE.Vector3();
  const monitorCenter=new THREE.Box3().setFromObject(monitor).getCenter(new THREE.Vector3());
- const monitorBounds=new THREE.Box3().setFromObject(monitor);
- const monitorCorners=[];
- for(const x of [monitorBounds.min.x,monitorBounds.max.x])for(const y of [monitorBounds.min.y,monitorBounds.max.y])for(const z of [monitorBounds.min.z,monitorBounds.max.z])monitorCorners.push(new THREE.Vector3(x,y,z));
- const projectedCorner=new THREE.Vector3();let clipKey='',lastNight=-1,lastDance=null;
+ let lastNight=-1,lastDance=null;
  const nightColors=['#30496e','#342944','#333b54','#312938'].map(c=>new THREE.Color(c));
  const laptopCenter=new THREE.Box3().setFromObject(musicScreen).getCenter(new THREE.Vector3());
  let width=1,height=1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,30 +218,26 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   const widePos=new THREE.Vector3(portrait?11.6:8.0,portrait?9.0:6.8,portrait?-13.2:-9.0);
   const zoom=smooth(range(progress,.359,.385));
   const dist=Math.max(1.60,1.96/(2*Math.tan(THREE.MathUtils.degToRad(58)/2)*camera.aspect)*1.17);
-  const close=monitorCenter.clone().add(new THREE.Vector3(.03,.07,-dist));
+  const enter=smooth(range(progress,.548,.577));
+  const close=monitorCenter.clone().add(new THREE.Vector3(.03*(1-enter),.07*(1-enter),-dist*Math.pow(.14/dist,enter)));
   desiredPos.copy(widePos).lerp(close,zoom);desiredTarget.copy(wideTarget).lerp(monitorCenter,zoom);
+  access.visible=progress>=.328&&progress<.35;
+  access.position.y=5.6+5.4*smooth(range(progress,.343,.35));
+  if(progress<.358){
+    const descend=smooth(range(progress,.332,.345));
+    const level=smooth(range(progress,.336,.345));
+    const reveal=smooth(range(progress,.345,.358));
+    desiredPos.set(3.1-.75*level,7.1-5.33*descend,-2.65+.45*level);
+    desiredTarget.copy(desiredPos).add(new THREE.Vector3(-.01,-4,.01).lerp(new THREE.Vector3(-3.75,-.15,3.55),level));
+    desiredPos.lerp(widePos,reveal);desiredTarget.lerp(wideTarget,reveal);
+  }
   // Stop in front of the glass; its projected bounds expand to the viewport below.
   if(laptopMode){desiredTarget.copy(laptopCenter);desiredPos.copy(laptopCenter).add(new THREE.Vector3(1.85,1.05,-1.30).multiplyScalar(portrait?1.22:1));}
  }
  function tick(stamp){frame=0;if(disposed||!active||document.hidden)return;const dt=Math.min((stamp-lastStamp)/1000||.016,.05);lastStamp=stamp;time+=dt;
   pose();const damping=1-Math.exp(-dt*5);if(laptopMode){camera.position.lerp(desiredPos,damping);target.lerp(desiredTarget,damping);}else{camera.position.copy(desiredPos);target.copy(desiredTarget);}camera.lookAt(target);
   if(Math.abs(lastDraw-progress)>.000025){drawCertificates(progress);lastDraw=progress;}
-  uniforms.dissolve.value=0;
-  const nextClipKey=progress>=.535?`${progress.toFixed(6)}:${width}:${height}`:'none';
-  if(nextClipKey!==clipKey){clipKey=nextClipKey;
-  camera.updateMatrixWorld();monitor.updateMatrixWorld(true);
-  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-  for(const corner of monitorCorners){projectedCorner.copy(corner).project(camera);minX=Math.min(minX,projectedCorner.x);maxX=Math.max(maxX,projectedCorner.x);minY=Math.min(minY,projectedCorner.y);maxY=Math.max(maxY,projectedCorner.y);}
-  const l=(minX+1)*width/2,r=(maxX+1)*width/2,top=(1-maxY)*height/2,bottom=(1-minY)*height/2;
-  // One continuous, reversible expansion; no separate opening/expanding phases
-  // that stop briefly at the monitor edge or advance on their own timer.
-  if(progress>=.535){
-   const opening=smooth(range(progress,.535,.583)),cx=(l+r)/2,cy=(top+bottom)/2;
-   const x0=cx*(1-opening),x1=cx+(width-cx)*opening;
-   const y0=cy*(1-opening),y1=cy+(height-cy)*opening;
-   host.style.clipPath=`polygon(evenodd,0px 0px,${width}px 0px,${width}px ${height}px,0px ${height}px,0px 0px,${x0}px ${y0}px,${x1}px ${y0}px,${x1}px ${y1}px,${x0}px ${y1}px,${x0}px ${y0}px)`;
-  }else host.style.clipPath='none';
-  }
+  uniforms.shutdown.value=smooth(range(progress,.535,.548));
   const dancing=musicPlaying&&!/namo\s*namo/i.test(musicTitle);
   if(mixer&&dancing){mixer.update(dt);groundCharacter();}
   if(lastDance!==dancing){lastDance=dancing;host.dataset.pikachuState=dancing?'dancing':'still';}
@@ -232,8 +248,9 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
    windowMesh.material.color.set('#ffffff').lerp(nightColors[0],night);
    back.material.color.set('#b47d81').lerp(nightColors[1],night);
    left.material.color.set('#d0cbc1').lerp(nightColors[2],night);
-   floor.material.color.set('#9e674c').lerp(nightColors[3],night);
   }
+  const overhead=1-smooth(range(progress,.34,.345));
+  floor.material.color.set('#9e674c').lerp(nightColors[3],night).lerp(hatchFloor,overhead);
   if(!reduced)chairMesh.rotation.y=chairRotation+Math.sin(time*.38)*.025;
   const date=new Date(),sec=date.getSeconds()+date.getMilliseconds()/1000,min=date.getMinutes()+sec/60,hrs=date.getHours()+min/60;
   [hrs*30,min*6,sec*6].forEach((a,i)=>hands[i].rotation.z=THREE.MathUtils.degToRad(a));

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const scenePath='public/2509662.json',configPath='public/config.json',codePath='public/__game-scripts.js';
 const scene=JSON.parse(fs.readFileSync(scenePath)),config=JSON.parse(fs.readFileSync(configPath));
 const original=JSON.parse(fs.readFileSync('original-export/2509662.json'));
-const roots=new Set(Object.values(scene.entities).filter(e=>['sceneDatacenter','sceneCar','sceneChip'].includes(e.name)).map(e=>e.resource_id));
+const roots=new Set(Object.values(scene.entities).filter(e=>['sceneCar','sceneChip'].includes(e.name)).map(e=>e.resource_id));
 const removed=new Set();
 function underneath(e){return roots.has(e.parent)||removed.has(e.parent);}
 let again=true;while(again){again=false;for(const [id,e] of Object.entries(scene.entities))if(!removed.has(id)&&underneath(e)){removed.add(id);again=true;}}
