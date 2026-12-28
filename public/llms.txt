@@ -5,7 +5,7 @@
 ## Portfolio
 
 - [Portfolio overview](https://shlokparekh.xyz/overview.html): Projects, skills, competition results, certificates and contact details.
-- [Interactive portfolio](https://shlokparekh.xyz/): Manual exploration or guided recruiter tour.
+- [Interactive portfolio](https://shlokparekh.xyz/): Choose the 3D portfolio or the 2D space journey.
 
 ## Projects
 

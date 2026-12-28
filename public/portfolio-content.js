@@ -56,7 +56,6 @@ window.PORTFOLIO_CONTENT = {
     title: 'Good things begin\nwith a conversation.',
     description: 'I’m Shlok, a student exploring cybersecurity, AI, and software engineering. I build with curiosity and a purpose: making technology safer and useful in the real world.',
     email: 'shlokparekh08@gmail.com',
-    phone: '9769540914',
     photo: '/portfolio/contact/shlok.jpeg',
     resume: '/resume.pdf', // Add resume.pdf to the Portfolio folder; the local server serves it automatically.
     soundtrack: '/portfolio/ending/interstellar-quentingaming.mp3',

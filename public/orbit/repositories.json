@@ -1,0 +1,74 @@
+[
+  {
+    "name": "nimble_pay",
+    "description": null,
+    "language": "TypeScript",
+    "updated_at": "2026-12-11T08:57:34Z"
+  },
+  {
+    "name": "Real-Time-Anomaly_Detection",
+    "description": "Anobis: Offline, local-first document fraud detection and KYC forensic investigation platform. Combines Tesseract OCR, PDF metadata forensics, Benford's Law math auditing, cross-document fuzzy reconciliation, and Ollama/Gemini AI.",
+    "language": "Python",
+    "updated_at": "2026-11-23T11:58:56Z"
+  },
+  {
+    "name": "CodeGuard",
+    "description": "CodeGuard is an advanced defensive security agent dedicated to safeguarding your software development lifecycle. By combining real-time threat analysis, vulnerability detection, and automated remediation, it acts as an always-on blue team to ensure your codebase remains secure, compliant, and resilient against attacks.",
+    "language": "Python",
+    "updated_at": "2026-11-23T07:10:31Z"
+  },
+  {
+    "name": "AI_Deepfake_Detector",
+    "description": "A multimodal deepfake detection engine evaluating video, audio, and static image authenticity using PyTorch, OpenCV, and ONNX Runtime edge inference.",
+    "language": "Python",
+    "updated_at": "2026-11-23T07:07:34Z"
+  },
+  {
+    "name": "cipher-rakshak",
+    "description": null,
+    "language": "TypeScript",
+    "updated_at": "2026-11-22T23:11:37Z"
+  },
+  {
+    "name": "shlok-portfolio",
+    "description": null,
+    "language": "JavaScript",
+    "updated_at": "2026-11-15T04:40:20Z"
+  },
+  {
+    "name": "course-verifier",
+    "description": "The Autonomous Course Verifier is a Python-based tool that extracts educational data from complex PDFs and autonomously cross-references official university websites to validate course details and institutional rankings.",
+    "language": "Python",
+    "updated_at": "2026-11-15T04:40:14Z"
+  },
+  {
+    "name": "intrusion_detection",
+    "description": null,
+    "language": "TypeScript",
+    "updated_at": "2026-11-15T04:40:10Z"
+  },
+  {
+    "name": "Shlok-Parekh09",
+    "description": "Shlok Parekh | Agentic AI & Cybersecurity | Animated GitHub profile",
+    "language": "Python",
+    "updated_at": "2026-10-23T17:07:06Z"
+  },
+  {
+    "name": "Manhattan_Project",
+    "description": null,
+    "language": "TypeScript",
+    "updated_at": "2026-10-20T18:01:40Z"
+  },
+  {
+    "name": "AI_based_CRM",
+    "description": null,
+    "language": "TypeScript",
+    "updated_at": "2026-10-20T18:01:39Z"
+  },
+  {
+    "name": "Project-RIPRA",
+    "description": "Algorithms for Wavefront Reconstruction, Turbulence Characterization, and Deformable Mirror Actuator Mapping using Shack-Hartmann WFS time-series data.",
+    "language": "Jupyter Notebook",
+    "updated_at": "2026-10-20T18:01:35Z"
+  }
+]
