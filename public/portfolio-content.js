@@ -47,6 +47,7 @@ window.PORTFOLIO_CONTENT = {
   htb: {
     url: 'https://medium.com/@shlokparekh08',
     profile: 'https://profile.hackthebox.com/profile/019e6a96-9db2-712c-94a2-df18d868630a',
+    ctftime: 'https://ctftime.org/team/438429',
     vault: 'Hack The Box Vault',
     index: '/portfolio/htb/index.json',
   },
@@ -56,6 +57,8 @@ window.PORTFOLIO_CONTENT = {
     title: 'Good things begin\nwith a conversation.',
     description: 'I’m Shlok, a student exploring cybersecurity, AI, and software engineering. I build with curiosity and a purpose: making technology safer and useful in the real world.',
     email: 'shlokparekh08@gmail.com',
+    github: 'https://github.com/Shlok-Parekh09',
+    linkedin: 'https://www.linkedin.com/in/shlok-parekh-a41239322/',
     photo: '/portfolio/contact/shlok.jpeg',
     resume: '/resume.pdf', // Add resume.pdf to the Portfolio folder; the local server serves it automatically.
     soundtrack: '/portfolio/ending/interstellar-quentingaming.mp3',

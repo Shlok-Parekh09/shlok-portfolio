@@ -1,7 +1,7 @@
 [
   {
     "name": "nimble_pay",
-    "description": null,
+    "description": "Nimble Wallet is a responsive digital wallet prototype featuring an INR wallet with sample funds, contacts, transaction history, and QR/PIN payment flows.",
     "language": "TypeScript",
     "updated_at": "2026-12-11T08:57:34Z"
   },
@@ -25,13 +25,13 @@
   },
   {
     "name": "cipher-rakshak",
-    "description": null,
+    "description": "CipherRakshak helps citizens identify promotional senders, review and email consent-withdrawal and erasure requests, track responses, and prepare complaint dossiers.",
     "language": "TypeScript",
     "updated_at": "2026-11-22T23:11:37Z"
   },
   {
     "name": "shlok-portfolio",
-    "description": null,
+    "description": "Interactive 3D and 2D portfolio showcasing Shlok Parekh's cybersecurity, AI, and software engineering projects, CTF rankings, and certificates.",
     "language": "JavaScript",
     "updated_at": "2026-11-15T04:40:20Z"
   },
@@ -43,7 +43,7 @@
   },
   {
     "name": "intrusion_detection",
-    "description": null,
+    "description": "VORTEX SIEM — a behavioral AI security intelligence platform that uses live machine learning anomaly detection to stop insider threats, lateral movement, and data exfiltration.",
     "language": "TypeScript",
     "updated_at": "2026-11-15T04:40:10Z"
   },
@@ -55,13 +55,13 @@
   },
   {
     "name": "Manhattan_Project",
-    "description": null,
+    "description": "The Matrix — an interactive event and arena web platform featuring a Firebase-synced live leaderboard, timeline, abilities, FAQ, and admin controls.",
     "language": "TypeScript",
     "updated_at": "2026-10-20T18:01:40Z"
   },
   {
     "name": "AI_based_CRM",
-    "description": null,
+    "description": "CustBuds CRM — an AI-native CRM for modern sales teams built with React, TypeScript, and Node.js, combining a deal pipeline with autonomous AI agents for prospecting and outreach.",
     "language": "TypeScript",
     "updated_at": "2026-10-20T18:01:39Z"
   },

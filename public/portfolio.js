@@ -276,7 +276,7 @@ ShlokPortfolio.prototype.buildEnding=function(){
   for(const event of ['play','pause','error'])this.listen(this.music,event,()=>this.mixSoundtrack());
   this.song=new Audio(this.content.songs[0].src);this.song.preload='metadata';this.song.loop=true;this.song.volume=0;this.song.hidden=true;this.song.setAttribute('aria-label','Laptop music');this.roomHost.append(this.song);
   for(const name of ['playing','play','canplay','pause','waiting','ended','error'])this.listen(this.song,name,()=>this.updateMusicState());
-  import('/htb-link.js').then(({createHTB})=>{if(!this.disposed){this.htb=createHTB(this.ending,this.content.htb);this.htb.setVisible(this.endingIndex===1);}}).catch(console.error);
+  import('/htb-link.js').then(({createHTB})=>{if(!this.disposed){this.htb=createHTB(this.ending,{...this.content.htb,github:data.github,linkedin:data.linkedin});this.htb.setVisible(this.endingIndex===1);}}).catch(console.error);
 };
 ShlokPortfolio.prototype.unlockAudio=function(){
   // The landing-page entry gesture unlocks local audio; no YouTube or playback toolbar.

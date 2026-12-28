@@ -4,15 +4,33 @@ ShlokPortfolio.prototype.initialize = function () {
   this.content=window.PORTFOLIO_CONTENT;this.T=PortfolioTimeline;this.progress=0;this.phase='';this.elapsed=0;this.cleanups=[];
   this.certificateIndex=0;this.projectIndex=0;this.skillIndex=-1;this.endingActive=false;this.endingIndex=0;this.songIndex=0;
   this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  this.canvas=this.app.graphicsDevice.canvas;this.audioManager=this.entity.script.audioManager;this.originalMaster=this.audioManager.masterVolume;
+  this.canvas=this.app.graphicsDevice.canvas;this.audioManager=this.entity.script.audioManager;this.originalStem=this.audioManager.stemVolume;
   this.scrollController=this.app.root.findComponents('script').map(component=>component.scrollManager).find(Boolean);
   this.originalSnapEnabled=this.scrollController?.snapEnabled;
-  this.buildInterface();this.buildRoom();this.buildEnding();
-  window.installRecruiterTour?.(this);
+  if(this.scrollController){
+    const scroll=this.scrollController;
+    scroll.stretchBands=[...scroll.stretchBands.filter(b=>b.name!=='Server aisle'),
+      {name:'Server aisle',start:.28,end:.338,factor:matchMedia('(pointer:coarse)').matches?9:4}];
+    scroll._recomputeStretch();
+  }
+  this.songUserPaused=true;
+  this.buildInterface();this.buildRoom();this.ui.append(this.gallery);this.buildEnding();
   window.installPortfolioScene?.(this.app);
+  // Start compiling the next scenes behind the existing PlayCanvas loading screen.
+  if(!this.hallRequested){
+    this.hallRequested=true;
+    import('/server-hall.js').then(({createHall})=>{
+      if(this.disposed)return;
+      this.hall=createHall(this);
+      this.cleanups.push(()=>this.hall.dispose());
+      this.hall.update(this.progress);
+    }).catch(error=>console.error('Server hall',error));
+  }
+  window.portfolioRoomReady=this.loadRoom();
+
   this.listen(window,'keydown',e=>{if(this.laptopFocused){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();this.room?.blurLaptop();}}},{capture:true});
-  this.listen(window,'resize',()=>this.layout());this.listen(window,'pointerup',e=>this.pickProject(e));
-  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>{if(!window.__recruiterTourRequested)this.navigateChapter();},1600);this.cleanups.push(()=>clearTimeout(timer));});
+  this.listen(window,'resize',()=>this.layout());
+  this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>{this.navigateChapter();},1600);this.cleanups.push(()=>clearTimeout(timer));});
   this.listen(window,'hashchange',()=>{if(this.audioUnlocked)this.navigateChapter();});
   this.listen(document,'visibilitychange',()=>{if(document.hidden){this.music.pause();this.song.pause();}else this.syncAudio();});
   this.bus('scroll:progress',p=>this.onProgress(p));this.bus('maphud:layout',rect=>this.layoutSkills(rect));
@@ -20,7 +38,7 @@ ShlokPortfolio.prototype.initialize = function () {
   this.on('destroy',this.cleanup,this);this.layout();
 };
 ShlokPortfolio.prototype.listen=function(target,name,fn,options){target.addEventListener(name,fn,options);this.cleanups.push(()=>target.removeEventListener(name,fn,options));};
-ShlokPortfolio.prototype.navigateChapter=function(){const chapters={intro:.17,skills:.227,room:.315,certificates:.595,projects:.395,journey:.75,contact:1};const key=location.hash.slice(1);if(Object.hasOwn(chapters,key))EventBus.emit('scroll:setProgress',chapters[key]);};
+ShlokPortfolio.prototype.navigateChapter=function(){const chapters={intro:.17,skills:.227,achievements:.289,room:.347,certificates:.595,projects:.395,journey:.75,contact:1};const key=location.hash.slice(1);if(Object.hasOwn(chapters,key))EventBus.emit('scroll:setProgress',chapters[key]);};
 ShlokPortfolio.prototype.bus=function(name,fn){EventBus.on(name,fn);this.cleanups.push(()=>EventBus.off(name,fn));};
 ShlokPortfolio.prototype.el=function(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(parent)parent.append(e);return e;};
 ShlokPortfolio.prototype.button=function(text,label,parent,action){const b=this.el('button','sp-button',text,parent);b.type='button';b.setAttribute('aria-label',label);this.listen(b,'click',action);return b;};
@@ -31,10 +49,22 @@ ShlokPortfolio.prototype.buildInterface=function(){
   this.skillCount=this.el('span','sp-eyebrow','',this.skills);
   this.skillPanel=this.el('div','sp-skill-panel','',this.skills);this.skillTitle=this.el('h2','','',this.skillPanel);
   this.skillTools=this.el('ul','sp-skill-tools','',this.skillPanel);this.setSkill(0);
-  this.certificateControls=this.el('div','sp-controls sp-certificate-controls','',this.ui);this.certificateControls.hidden=true;
-  this.certificateControls.style.cssText = 'right: 8vw; top: 50%; transform: translateY(-50%); left: auto; flex-direction: column; align-items: flex-end; text-align: right;';
-  this.certificateLabel=this.el('span','sp-eyebrow','',this.certificateControls);
-  this.button('VIEW CERTIFICATE ↗','View certificate details',this.certificateControls,()=>this.openCertificate(this.certificateIndex));
+  this.gallery=this.el('section','sp-archive','',this.ui);
+  this.gallery.hidden=true;
+  this.gallery.setAttribute('aria-label','Certificates');
+  this.archivePage=this.el('div','sp-archive-page','',this.gallery);
+  this.certificateLabel=this.el('h2','', '',this.archivePage);
+  this.certificateLabel.setAttribute('aria-live','polite');
+  this.documents=this.content.certificates.map(item=>{
+    const link=this.el('a','sp-document','',this.archivePage);
+    link.href=item.original||item.image;link.target='_blank';link.rel='noopener';
+    const img=this.el('img','','',link);img.alt=item.title;img.decoding="async";img.loading="lazy";img.src=item.image;
+    link.hidden=true;
+    return link;
+  });
+  const footer=this.el('div','sp-archive-footer','',this.archivePage);
+  this.archiveCount=this.el('span','sp-eyebrow','',footer);
+  this.button('OPEN ORIGINAL ↗','Open original certificate',footer,()=>this.openCertificate());
   this.projectControls=this.el('div','sp-controls sp-project-controls','',this.ui);this.projectControls.hidden=true;
   this.projectLabel=this.el('span','sp-eyebrow','',this.projectControls);
   this.button('VIEW PROJECT ↗','Read the current project',this.projectControls,()=>this.openProject(this.projectIndex));
@@ -221,10 +251,10 @@ ShlokPortfolio.prototype.buildRoom=function(){
    if(initialTitle&&this.content.songs[0])initialTitle.textContent=this.content.songs[0].title;
    if(initialArtist&&this.content.songs[0])initialArtist.textContent=this.content.songs[0].artist;
   this.loadRoom=()=>{if(this.roomRequested)return;this.roomRequested=true;
-  import('/room.js').then(m=>m.createRoom(this.roomHost,this.content,{
-    onCertificate:(i,open)=>{this.certificateIndex=i;},
+  return import('/room.js').then(m=>m.createRoom(this.roomHost,this.content,{
+    onCertificate:i=>{this.projectIndex=i;},
     onSong:i=>this.selectSong(i),onLaptopFocus:focused=>this.setLaptopFocus(focused),onReady:()=>{this.roomLoading.hidden=true;}
-  })).then(room=>{if(this.disposed){room.dispose();return;}this.room=room;room.setProgress(this.progress);room.setNight(this.nightMode);room.setActive(this.progress>=.273&&this.progress<.583);this.updateMusicState();}).catch(error=>{console.error('[SHLOK room]',error);this.roomLoading.textContent='The room could not load. You can still scroll onward to certificates and contact.';});};
+  })).then(room=>{if(this.disposed){room.dispose();return;}this.room=room;room.setProgress(this.progress);room.setNight(this.nightMode);room.setActive(this.progress>=.327&&this.progress<.56);this.updateMusicState();}).catch(error=>{console.error('[SHLOK room]',error);this.roomLoading.textContent='The room could not load. You can still scroll onward to certificates and contact.';});};
 };
 ShlokPortfolio.prototype.buildEnding=function(){
   const data=this.content.ending;
@@ -241,22 +271,31 @@ ShlokPortfolio.prototype.buildEnding=function(){
   const links=this.el('div','sp-contact-links','',copy);
   const email=this.el('a','sp-contact-link',data.email,links);email.href=`mailto:${data.email}`;
   this.filmStatus=this.el('span','sp-film-status','SHLOK / THE JOURNEY CONTINUES',this.ending);
-  this.music=new Audio(data.soundtrack);this.music.preload='none';this.music.loop=true;this.music.volume=0;this.music.hidden=true;this.music.setAttribute('aria-label','Interstellar soundtrack');this.ending.append(this.music);
+  this.music=new Audio(data.soundtrack);
+  this.music.loop=true;this.music.preload='none';this.music.volume=.14;
+  for(const event of ['play','pause','error'])this.listen(this.music,event,()=>this.mixSoundtrack());
   this.song=new Audio(this.content.songs[0].src);this.song.preload='metadata';this.song.loop=true;this.song.volume=0;this.song.hidden=true;this.song.setAttribute('aria-label','Laptop music');this.roomHost.append(this.song);
   for(const name of ['playing','play','canplay','pause','waiting','ended','error'])this.listen(this.song,name,()=>this.updateMusicState());
-  import('/htb-link.js').then(({createHTB})=>{if(!this.disposed){this.htb=createHTB(this.ending,this.content.htb);this.htb.setVisible(this.endingIndex===1);}}).catch(console.error);
+  import('/htb-link.js').then(({createHTB})=>{if(!this.disposed){this.htb=createHTB(this.ending,{...this.content.htb,github:data.github,linkedin:data.linkedin});this.htb.setVisible(this.endingIndex===1);}}).catch(console.error);
 };
 ShlokPortfolio.prototype.unlockAudio=function(){
   // The landing-page entry gesture unlocks local audio; no YouTube or playback toolbar.
-  this.audioUnlocked=true;for(const audio of [this.music,this.song]){audio.volume=0;audio.play().then(()=>{if(!this.endingActive&&!(this.progress>=.273&&this.progress<.583)){audio.pause();audio.currentTime=0;}this.syncAudio();}).catch(()=>{});}
+  this.audioUnlocked=true;
+  this.syncAudio();
 };
 ShlokPortfolio.prototype.toggleSong=function(){
  gsap.killTweensOf(this.song);
  if(!this.song.paused&&!this.song.ended){this.songUserPaused=true;this.song.pause();}
- else {this.songUserPaused=false;this.audioUnlocked=true;this.song.volume=.48;this.song.play().then(()=>this.updateMusicState()).catch(()=>this.updateMusicState());}
+ else {this.songUserPaused=false;this.audioUnlocked=true;this.song.volume=.14;this.song.play().then(()=>this.updateMusicState()).catch(()=>this.updateMusicState());}
  this.updateMusicState();
 };
+ShlokPortfolio.prototype.mixSoundtrack=function(){
+  if(this.disposed)return;
+  const foreground=[this.song,this.music].some(track=>track&&!track.paused&&!track.ended&&!track.error);
+  this.audioManager.stemVolume=foreground?0:this.originalStem;
+};
 ShlokPortfolio.prototype.updateMusicState=function(){
+ this.mixSoundtrack();
  const song=this.content.songs[this.songIndex],playing=!this.song.paused&&!this.song.ended&&!this.song.error;
  this.room?.setMusicState(playing&&this.song.readyState>=3,song.title);
  const input=this.laptopAccess.querySelector('#playStatus');if(input)input.checked=playing;
@@ -268,40 +307,73 @@ ShlokPortfolio.prototype.updateMusicState=function(){
  for(const control of [core,input?.parentElement]){control?.setAttribute('aria-label',playing?'Pause music':'Play music');control?.setAttribute('aria-pressed',String(playing));}
  const disc=this.laptopAccess.querySelector('.disc-anim svg');if(disc)disc.style.animationPlayState=playing?'running':'paused';
 };
-ShlokPortfolio.prototype.selectSong=function(i){if(!this.content.songs[i])return;this.songUserPaused=false;this.songIndex=i;gsap.killTweensOf(this.song);this.song.src=this.content.songs[i].src;this.song.loop=true;this.song.volume=.48;this.room?.selectSong(i);const titleEl=document.getElementById('custom-song-title'),artistEl=document.getElementById('custom-song-artist');if(titleEl)titleEl.textContent=this.content.songs[i].title;if(artistEl)artistEl.textContent=this.content.songs[i].artist;this.audioUnlocked=true;this.updateMusicState();this.song.play().then(()=>this.updateMusicState()).catch(()=>this.updateMusicState());};
+ShlokPortfolio.prototype.selectSong=function(i){if(!this.content.songs[i])return;this.songIndex=i;gsap.killTweensOf(this.song);this.song.src=this.content.songs[i].src;this.song.loop=true;this.song.volume=.14;this.room?.selectSong(i);const titleEl=document.getElementById('custom-song-title'),artistEl=document.getElementById('custom-song-artist');if(titleEl)titleEl.textContent=this.content.songs[i].title;if(artistEl)artistEl.textContent=this.content.songs[i].artist;this.audioUnlocked=true;this.updateMusicState();if(!this.songUserPaused)this.song.play().then(()=>this.updateMusicState()).catch(()=>this.updateMusicState());};
 ShlokPortfolio.prototype.syncAudio=function(){
-  if(!this.music||!this.song)return;const contact=this.endingActive&&this.endingIndex===1;
-  const room=this.progress>=.273&&this.progress<.583&&!this.endingActive;
-  for(const [audio,wanted] of [[this.music,contact],[this.song,room&&!this.songUserPaused]]){
-    gsap.killTweensOf(audio);const play=wanted&&this.audioUnlocked&&!document.hidden;
-    if(play){audio.play().then(()=>{if(document.hidden){audio.pause();return;}gsap.to(audio,{volume:audio===this.music ? .72 : .48,duration:1.5});}).catch(()=>{});}
-    else gsap.to(audio,{volume:0,duration:.55,onComplete:()=>audio.pause()});
+  const song=this.song;
+  if(!song)return;
+  const finale=this.endingActive&&this.endingIndex===1&&this.audioUnlocked&&!document.hidden;
+  if(finale){
+    gsap.killTweensOf(song);song.pause();
+    if(this.music.paused)this.music.play().catch(()=>this.mixSoundtrack());
+    return;
   }
+  this.music.pause();
+  const wanted=()=>this.progress>=.338 && this.progress<.583 && !this.endingActive && !this.songUserPaused && this.audioUnlocked && !document.hidden;
+  gsap.killTweensOf(song);
+  if(wanted())song.play().then(()=>{if(wanted())song.volume=.14;else song.pause();}).catch(()=>{});
+  else gsap.to(song,{volume:0,duration:.55,onComplete:()=>song.pause()});
 };
 ShlokPortfolio.prototype.applyIris=function(){if(!this.ending)return;const iris=this.T.iris(this.progress),radius=Math.hypot(innerWidth,innerHeight)/2+4;this.ending.style.clipPath=`circle(${radius*iris.reveal}px at 50% 50%)`;this.ending.style.filter=`saturate(${iris.color}) brightness(${.62+iris.color*.38})`;if(iris.reveal===1.0){this.canvas.style.opacity='0';}else{this.canvas.style.opacity='1';}};
 ShlokPortfolio.prototype.onProgress=function(p){
-  if(window.__sceneWarmup)return;this.progress=p;const T=this.T;
-  // Idle snapping at .545 used to open the monitor aperture with no user input.
-  // Keep the whole project-to-certificate handoff driven by scroll progress.
-  if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.60);
-  // Do not decode the second 3D scene during the diamond landing (.14–.198).
-  if(p>=.218)this.loadRoom?.();
+  if(window.__sceneWarmup||this.lastAppliedProgress===p)return;this.lastAppliedProgress=p;this.progress=p;const T=this.T;
+  // Keep each document and the screen shutdown under direct scroll control.
+  if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.724)&&!(p>=.266&&p<.359);
+  const reuseAisle=this.hall?.update(p);
+
   if(p>=.62)this.loadContact?.();
-  const phase=p>=.704?'ending':p>=.582?'projects':p>=.273?'room':p>=.198?'land':p>=.14?'intro':'orbit';
-  document.body.dataset.portfolioPhase=phase;this.ui.dataset.progress=p.toFixed(5);this.skillsTracking.hidden=phase!=='land';
+  const phase=p>=.704?'ending':p>=.582?'projects':p>=.338?'room':p>=.273?'servers':p>=.198?'land':p>=.14?'intro':'orbit';
+  if(this.phase!==phase){document.body.dataset.portfolioPhase=phase;this.skillsTracking.hidden=phase!=='land';}
   if(phase==='land'){this.skillsTracking.style.opacity=T.smooth(T.range(p,.208,.216))*(1-T.smooth(T.range(p,.268,.273)));this.setSkill(Math.min(5,Math.floor(T.range(p,.214,.266)*6)));}
-  const inRoom=p>=.273&&p<.583;this.roomHost.hidden=!inRoom;
+  const inRoom=p>=.327&&p<.56;this.roomHost.hidden=!inRoom;
   // Keep script/audio updates alive, but do not draw the hidden PlayCanvas scene
   // underneath the opaque Three.js room or final contact image.
-  this.app.autoRender=!((this.room&&p>=.287&&p<.535)||p>=.724);
-  this.roomHost.style.opacity=T.smooth(T.range(p,.273,.287));
+  this.app.autoRender=!reuseAisle&&(p<.338||(!this.room&&p<.575));
+  this.roomHost.style.opacity=p>=.328?1:0;
   this.room?.setProgress(p);this.room?.setActive(inRoom);
-  this.laptopAccess.hidden=!inRoom||p>=.535;this.lightButton.hidden=!inRoom||p>=.535;this.roomHint.hidden=p>=.535;
-  this.roomHost.querySelector('.sp-room-caption').style.opacity=String(1-T.smooth(T.range(p,.525,.545)));
-  if(inRoom){this.roomEyebrow.textContent=p<.385?'02 / THE LEARNING ROOM':p>=.535?'03 / CERTIFICATES':`02 / PROJECT ARCHIVE · ${this.certificateIndex+1} OF ${this.content.projects.length}`;this.roomTitle.textContent=p<.385?'A space for curiosity.':p>=.535?this.content.certificates[0].title:(this.content.projects[this.certificateIndex]?.title||'');this.roomHint.textContent=p<.385?'Scroll to explore the PC archive. Select the laptop for music.':'Scroll through my projects, then enter the certificate realm.';}
-  if(phase==='projects')this.certificateIndex=Math.round(T.range(p,.59,.705)*(this.content.certificates.length-1));
-  this.certificateControls.hidden=phase!=='projects';
-  if(phase==='projects')this.certificateLabel.textContent=this.content.certificates[this.certificateIndex]?.title||'Certificates';
+  this.laptopAccess.hidden=p<.338||p>=.535;this.lightButton.hidden=p<.338||p>=.535;this.roomHint.hidden=p>=.535;
+  this.roomHost.querySelector('.sp-room-caption').style.opacity=String(T.smooth(T.range(p,.341,.35))*(1-T.smooth(T.range(p,.525,.535))));
+  if(inRoom&&this.roomCaptionKey!==(p<.385?-1:Math.floor(T.range(p,.385,.525)*(this.content.projects.length-1)+.225))){
+    const projects=this.content.projects;
+    this.projectIndex=Math.min(projects.length-1,Math.floor(T.range(p,.385,.525)*(projects.length-1)+.225));
+    this.roomCaptionKey=p<.385?-1:this.projectIndex;
+    this.roomEyebrow.textContent=p<.385?'02 / THE LEARNING ROOM':'02 / PROJECT ARCHIVE · '+(this.projectIndex+1)+' OF '+projects.length;
+    this.roomTitle.textContent=p<.385?'A space for curiosity.':projects[this.projectIndex]?.title||'';
+    this.roomHint.textContent=p<.385?'Scroll to explore the PC archive. Select the laptop for music.':'Keep scrolling to enter the monitor and view my certificates.';
+  }
+  this.gallery.hidden=p<.555||p>=.724;
+  if(!this.gallery.hidden){
+    const count=this.documents.length;
+    const position=T.range(p,.59,.70)*(count-1);
+    const index=Math.round(position);
+    const offset=position-index;
+    const arrival=T.smooth(T.range(p,.556,.575));
+    const opacity=(1-.75*T.smooth(T.range(Math.abs(offset),.32,.5)))*arrival;
+    this.gallery.style.opacity=String(T.smooth(T.range(p,.555,.559)));
+    this.archivePage.style.opacity=String(opacity);
+    this.archivePage.style.transform='translateY('+(-offset*6)+'vh) scale('+(.8+.2*arrival)+')';
+    this.gallery.inert=opacity<.2||p>=.704;
+    this.certificateIndex=index;
+    if(this.visibleDocument!==index){
+      this.visibleDocument=index;
+      for(const n of [index-1,index+1]){
+        const img=this.documents[n]?.querySelector('img');
+        if(img&&img.loading==='lazy'){img.loading='eager';img.decode().catch(()=>{});}
+      }
+      this.documents.forEach((link,i)=>link.hidden=i!==index);
+      this.certificateLabel.textContent=this.content.certificates[index].title;
+      this.archiveCount.textContent='CERTIFICATE  0'+(index+1)+' / 0'+count;
+    }
+  }else this.visibleDocument=null;
   const active=p>=.704;
   if(active!==this.endingActive){this.endingActive=active;this.ending.hidden=!active;
   }
@@ -312,20 +384,12 @@ ShlokPortfolio.prototype.onProgress=function(p){
   this.contactLayer.style.transform=`scale(${1.08-.08*ending.contact})`;
   this.contact.hidden=!active||ending.contact===0;this.contact.style.opacity=String(ending.contact);
   this.contact.style.pointerEvents=contactActive?'auto':'none';this.contact.inert=!contactActive;
-  this.filmStatus.textContent=contactActive?'INTERSTELLAR · QUENTINGAMING / CONTACT':'SHLOK / THE JOURNEY CONTINUES';
+  if(oldEndingIndex!==this.endingIndex)this.filmStatus.textContent=contactActive?'SHLOK / CONTACT':'SHLOK / THE JOURNEY CONTINUES';
   if(oldEndingIndex!==this.endingIndex)this.syncAudio();
-  if(phase!==this.phase)this.syncAudio();this.applyIris();this.phase=phase;
+  if(phase!==this.phase)this.syncAudio();if(active||this.phase==='ending')this.applyIris();this.phase=phase;
 };
 ShlokPortfolio.prototype.openDetail=function(item,meta,links){this.detailImage.src=item.image;this.detailImage.alt=item.title;if(!this.dialog.open)this.dialog.showModal();};
-ShlokPortfolio.prototype.openCertificate=function(){const c=this.content.certificates[this.certificateIndex];if(c&&c.original)window.open(c.original,'_blank');};
-ShlokPortfolio.prototype.pickProject=function(event){if(this.phase!=='projects'||event.target!==this.canvas||this.dialog.open)return;const camera=this.app.root.findByName('UICamera ').camera,r=this.canvas.getBoundingClientRect();const start=camera.entity.getPosition().clone(),end=camera.screenToWorld(event.clientX-r.left,event.clientY-r.top,camera.farClip),ray=new pc.Ray(start,end.sub(start).normalize());for(const card of this.app.root.findByName('cardsgroup').children)if(card.enabled&&card.name.startsWith('shlok-certificate-'))for(const render of card.findComponents('render'))if(render.meshInstances.some(m=>m.aabb.intersectsRay(ray))){this.certificateIndex=Number(card.name.split('-').pop());this.openCertificate();return;}};
-ShlokPortfolio.prototype.update=function(dt){
-  const target=this.phase==='room'||this.phase==='projects'||this.endingActive?0:this.originalMaster;
-  if (Math.abs(target - this.audioManager.masterVolume) > 0.001) {
-    this.audioManager.masterVolume += (target - this.audioManager.masterVolume) * (1 - Math.exp(-dt*3));
-  } else if (this.audioManager.masterVolume !== target) {
-    this.audioManager.masterVolume = target;
-  }
-};
-ShlokPortfolio.prototype.cleanup=function(){this.disposed=true;this.setLaptopFocus(false);this.cleanups.forEach(fn=>fn());for(const a of[this.music,this.song]){gsap.killTweensOf(a);a.pause();}this.htb?.dispose();this.room?.dispose();this.app.autoRender=true;this.audioManager.masterVolume=this.originalMaster;this.ui.remove();this.dialog.remove();};
+ShlokPortfolio.prototype.openCertificate=function(){this.documents[this.certificateIndex]?.click();};
+
+ShlokPortfolio.prototype.cleanup=function(){this.disposed=true;this.setLaptopFocus(false);this.cleanups.forEach(fn=>fn());for(const a of[this.song,this.music]){gsap.killTweensOf(a);a.pause();}this.htb?.dispose();this.room?.dispose();this.app.autoRender=true;this.audioManager.stemVolume=this.originalStem;this.ui.remove();this.dialog.remove();};
 
