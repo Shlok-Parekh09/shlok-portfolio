@@ -754,6 +754,11 @@ pc.script.createLoadingScreen(function (app) {
         var splash = document.getElementById('custom-splash-wrapper');
         if (!splash) return;
 
+        if(window.portfolioStarting){
+            document.getElementById('entry')?.remove();
+            document.getElementById('custom-cta').click();
+            return;
+        }
         splash.classList.add('loaded');
         dockLogo(true);                       // glide to top-centre header spot
         animateTitle();

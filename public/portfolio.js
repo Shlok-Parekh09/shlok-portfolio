@@ -17,6 +17,18 @@ ShlokPortfolio.prototype.initialize = function () {
   this.buildInterface();this.buildRoom();this.ui.append(this.gallery);this.buildEnding();
   window.installRecruiterTour?.(this);
   window.installPortfolioScene?.(this.app);
+  // Start compiling the next scenes behind the existing PlayCanvas loading screen.
+  if(!this.hallRequested){
+    this.hallRequested=true;
+    import('/server-hall.js').then(({createHall})=>{
+      if(this.disposed)return;
+      this.hall=createHall(this);
+      this.cleanups.push(()=>this.hall.dispose());
+      this.hall.update(this.progress);
+    }).catch(error=>console.error('Server hall',error));
+  }
+  this.loadRoom();
+
   this.listen(window,'keydown',e=>{if(this.laptopFocused){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();this.room?.blurLaptop();}}},{capture:true});
   this.listen(window,'resize',()=>this.layout());
   this.listen(window,'experienceStart',()=>{this.unlockAudio();const timer=setTimeout(()=>{if(!window.__recruiterTourRequested)this.navigateChapter();},1600);this.cleanups.push(()=>clearTimeout(timer));});
@@ -47,7 +59,7 @@ ShlokPortfolio.prototype.buildInterface=function(){
   this.documents=this.content.certificates.map(item=>{
     const link=this.el('a','sp-document','',this.archivePage);
     link.href=item.original||item.image;link.target='_blank';link.rel='noopener';
-    const img=this.el('img','','',link);img.alt=item.title;img.src=item.image;
+    const img=this.el('img','','',link);img.alt=item.title;img.decoding="async";img.loading="lazy";img.src=item.image;
     link.hidden=true;
     return link;
   });
@@ -243,7 +255,7 @@ ShlokPortfolio.prototype.buildRoom=function(){
   import('/room.js').then(m=>m.createRoom(this.roomHost,this.content,{
     onCertificate:i=>{this.projectIndex=i;},
     onSong:i=>this.selectSong(i),onLaptopFocus:focused=>this.setLaptopFocus(focused),onReady:()=>{this.roomLoading.hidden=true;}
-  })).then(room=>{if(this.disposed){room.dispose();return;}this.room=room;room.setProgress(this.progress);room.setNight(this.nightMode);room.setActive(this.progress>=.32&&this.progress<.583);this.updateMusicState();}).catch(error=>{console.error('[SHLOK room]',error);this.roomLoading.textContent='The room could not load. You can still scroll onward to certificates and contact.';});};
+  })).then(room=>{if(this.disposed){room.dispose();return;}this.room=room;room.setProgress(this.progress);room.setNight(this.nightMode);room.setActive(this.progress>=.327&&this.progress<.56);this.updateMusicState();}).catch(error=>{console.error('[SHLOK room]',error);this.roomLoading.textContent='The room could not load. You can still scroll onward to certificates and contact.';});};
 };
 ShlokPortfolio.prototype.buildEnding=function(){
   const data=this.content.ending;
@@ -303,23 +315,13 @@ ShlokPortfolio.prototype.onProgress=function(p){
   if(window.__sceneWarmup||this.lastAppliedProgress===p)return;this.lastAppliedProgress=p;this.progress=p;const T=this.T;
   // Keep each document and the screen shutdown under direct scroll control.
   if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.724)&&!(p>=.266&&p<.359);
-  if(p>=.204&&!this.hallRequested){
-    this.hallRequested=true;
-    import('/server-hall.js').then(({createHall})=>{
-      if(this.disposed)return;
-      this.hall=createHall(this);
-      this.cleanups.push(()=>this.hall.dispose());
-      this.hall.update(this.progress);
-    }).catch(error=>console.error('Server hall',error));
-  }
   this.hall?.update(p);
-  // Do not decode the second 3D scene during the diamond landing (.14–.198).
-  if(p>=.218)this.loadRoom?.();
+
   if(p>=.62)this.loadContact?.();
   const phase=p>=.704?'ending':p>=.582?'projects':p>=.338?'room':p>=.273?'servers':p>=.198?'land':p>=.14?'intro':'orbit';
   document.body.dataset.portfolioPhase=phase;this.ui.dataset.progress=p.toFixed(5);this.skillsTracking.hidden=phase!=='land';
   if(phase==='land'){this.skillsTracking.style.opacity=T.smooth(T.range(p,.208,.216))*(1-T.smooth(T.range(p,.268,.273)));this.setSkill(Math.min(5,Math.floor(T.range(p,.214,.266)*6)));}
-  const inRoom=p>=.32&&p<.583;this.roomHost.hidden=!inRoom;
+  const inRoom=p>=.327&&p<.56;this.roomHost.hidden=!inRoom;
   // Keep script/audio updates alive, but do not draw the hidden PlayCanvas scene
   // underneath the opaque Three.js room or final contact image.
   this.app.autoRender=p<.338||(!this.room&&p<.575);
@@ -350,6 +352,10 @@ ShlokPortfolio.prototype.onProgress=function(p){
     this.certificateIndex=index;
     if(this.visibleDocument!==index){
       this.visibleDocument=index;
+      for(const n of [index-1,index+1]){
+        const img=this.documents[n]?.querySelector('img');
+        if(img&&img.loading==='lazy'){img.loading='eager';img.decode().catch(()=>{});}
+      }
       this.documents.forEach((link,i)=>link.hidden=i!==index);
       this.certificateLabel.textContent=this.content.certificates[index].title;
       this.archiveCount.textContent='CERTIFICATE  0'+(index+1)+' / 0'+count;

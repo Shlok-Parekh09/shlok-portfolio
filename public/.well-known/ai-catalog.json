@@ -1,0 +1,12 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:shlokparekh.xyz:portfolio",
+      "displayName": "Browse Shlok Parekh’s portfolio",
+      "description": "Find projects, skills, competition results and original certificates.",
+      "type": "application/agent-skills+md",
+      "url": "https://shlokparekh.xyz/.well-known/skills/portfolio/SKILL.md"
+    }
+  ]
+}

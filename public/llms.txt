@@ -1,0 +1,14 @@
+# Shlok Parekh
+
+> Student developer working on cybersecurity, AI and media forensics.
+
+## Portfolio
+
+- [Portfolio overview](https://shlokparekh.xyz/overview.html): Projects, skills, competition results, certificates and contact details.
+- [Interactive portfolio](https://shlokparekh.xyz/): Manual exploration or guided recruiter tour.
+
+## Projects
+
+- [SynPhi](https://github.com/Shlok-Parekh09/AI_Deepfake_Detector): Forensic analysis of audio, video, and images.
+- [ANOBIS](https://github.com/Shlok-Parekh09/Real-Time-Anomaly_Detection): Offline-first investigation and document fraud analysis.
+- [CustBuds CRM](https://github.com/Shlok-Parekh09/AI_based_CRM): A customer relationship management portal.

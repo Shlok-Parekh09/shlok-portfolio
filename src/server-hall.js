@@ -90,9 +90,9 @@ export function createHall(owner){
   description.style.cssText='position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden';
   root.append(description);ui.append(root);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.02,80);
-  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:!matchMedia("(pointer:coarse)").matches});
   renderer.localClippingEnabled=true;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35,Math.sqrt(2600000/(innerWidth*innerHeight))));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1,Math.sqrt(2600000/(innerWidth*innerHeight))));
   root.prepend(renderer.domElement);
   scene.add(new T.HemisphereLight(0xfff4db,0x88766b,1.75));
   const lamp=new T.PointLight(0xffd79c,9,6);scene.add(lamp);
@@ -100,7 +100,7 @@ export function createHall(owner){
   // Share the rack sightlines with the transparent hall renderer so the
   // permanent end wall stays behind the cabinets during both camera turns.
   const mask=new T.MeshBasicMaterial({colorWrite:false});
-  for(const side of [-1,1])for(const z of [2.212,-1.874,-5.808,-5.808]){
+  for(const side of [-1,1])for(const z of [2.212,-1.874,-5.808]){
     box(scene,side*2.58,-22.96,z,1.16,2.23,1.82,mask).renderOrder=-1;
   }
   let progress=0,disposed=false,last=-1,dirty=true;
@@ -131,6 +131,7 @@ export function createHall(owner){
       o.material.color.setHex(0x96866e);o.material.metalness=.47;o.material.roughness=.38;
     }});
     trays.forEach(({drawer})=>drawer.add(tray.clone()));
+    renderer.compileAsync(scene,camera);
     dirty=true;
   });
   function resize(){

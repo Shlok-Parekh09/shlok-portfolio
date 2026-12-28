@@ -63,20 +63,33 @@ function fit(ctx,img,x,y,w,h){const k=Math.min(w/img.width,h/img.height);ctx.dra
 
 export async function createRoom(host,content,{onCertificate,onSong,onReady,onLaptopFocus}={}){
  const mobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.25,Math.sqrt(2304000/(innerWidth*innerHeight))));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
  const canvas=renderer.domElement;canvas.className='sp-room-canvas';canvas.setAttribute('aria-label','Shlok’s 3D room. Scroll through certificates on the PC; select the laptop to choose music.');host.prepend(canvas);
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c6a2a1');
  const camera=new THREE.PerspectiveCamera(58,1,.05,80);
  const draco=new DRACOLoader();draco.setDecoderPath(base+'draco/');const loader=new GLTFLoader();loader.setDRACOLoader(draco);
  const textures=new THREE.TextureLoader();
+ // Decode the three large baked maps in sequence to bound peak memory.
+ async function loadMaps(){
+  const maps=[];
+  for(const [name,size] of [['bakedTextureDaycmp',mobile?1024:2048],['roomTextureNightcmp',mobile?1024:2048],['roomTextureLightMapcmp',1024]]){
+   const url=base+name+'.webp';
+   try{
+    const blob=await (await fetch(url)).blob();
+    const bitmap=await createImageBitmap(blob,{resizeWidth:size,resizeHeight:size,resizeQuality:'medium',colorSpaceConversion:'none'});
+    maps.push(new THREE.Texture(bitmap));
+   }catch{maps.push(await textures.loadAsync(url));}
+  }
+  return maps;
+ }
  let disposed=false,frame=0,progress=0,active=false,laptopMode=false,time=0,lastStamp=0,lastCert=-1,lastDraw=-1,selectedSong=0,musicScroll=0,touchY=null,touchStartY=0,ignoreClickUntil=0;
- const [room,chair,clock,day,night,light,certImages,logoImages]=await Promise.all([
+ const [room,chair,clock,[day,night,light],certImages,logoImages]=await Promise.all([
   loader.loadAsync(base+'RoomModel.glb'),loader.loadAsync(base+'chairtopDraco.glb'),loader.loadAsync(base+'clock.glb'),
-  textures.loadAsync(base+'bakedTextureDaycmp.webp'),textures.loadAsync(base+'roomTextureNightcmp.webp'),textures.loadAsync(base+'roomTextureLightMapcmp.webp'),Promise.all(content.projects.map(c=>image(c.image))),Promise.all(content.songs.map(s=>s.logo?image(s.logo):Promise.resolve(null)))
+  loadMaps(),Promise.all(content.projects.map(c=>image(c.image))),Promise.all(content.songs.map(s=>s.logo?image(s.logo):Promise.resolve(null)))
  ]);
- for(const t of [day,night,light]){t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+ for(const t of [day,night,light]){t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());}
  let nightTarget=1;
  host.dataset.lighting='night';
  // Resample a clean plank in the atlas where the removed console's baked shadow
@@ -103,7 +116,8 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   windowMesh.material.map=texture;windowMesh.material.needsUpdate=true;
  });
  // No author photos, photo-frame display texture, TV, emulator, or wall profile icons are imported.
- const panels=[canvasTexture(1800,1014),canvasTexture(1800,1014)];
+ const panelWidth=mobile?960:1440,panelHeight=Math.round(panelWidth*1014/1800);
+ const panels=[canvasTexture(panelWidth,panelHeight),canvasTexture(panelWidth,panelHeight)];
  const controls=canvasTexture(320,50);
  for(const [x,label] of [[0,'Website'],[160,'GitHub']]){
   const c=controls.ctx;
@@ -144,7 +158,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  const shelfShadow=new THREE.Mesh(new THREE.PlaneGeometry(.85,.48),new THREE.ShadowMaterial({opacity:.22,depthWrite:false}));shelfShadow.rotation.x=-Math.PI/2;shelfShadow.position.set(3.64,3.734,3.76);shelfShadow.receiveShadow=true;scene.add(shelfShadow);
  new GLTFLoader().load('/portfolio/models/pikachu-dancing.glb',g=>{
   if(disposed)return;
-  pikachu=g.scene;
+  pikachu=g.scene;renderer.shadowMap.needsUpdate=true;
   mixer=new THREE.AnimationMixer(pikachu);
   const clip=g.animations.find(c=>/mixamo|danc/i.test(c.name))||g.animations[0];
   if(clip)mixer.clipAction(clip).setLoop(THREE.LoopRepeat,Infinity).play();
@@ -174,7 +188,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  const nightColors=['#30496e','#342944','#333b54','#312938'].map(c=>new THREE.Color(c));
  const laptopCenter=new THREE.Box3().setFromObject(musicScreen).getCenter(new THREE.Vector3());
  let width=1,height=1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- function resize(){width=host.clientWidth||innerWidth;height=host.clientHeight||innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);if(active)start();}
+ function resize(){width=host.clientWidth||innerWidth;height=host.clientHeight||innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();if(canvas.width!==Math.floor(width*renderer.getPixelRatio())||canvas.height!==Math.floor(height*renderer.getPixelRatio()))renderer.setSize(width,height,false);if(active)start();}
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);resize();
  function drawMusic(){
   const c=laptop.ctx,w=1200,h=720;
@@ -212,8 +226,8 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
    const panel=panels[index%2];
    if(panel.index!==index){
     panel.index=index;
-    panel.ctx.fillStyle='#edf0f5';panel.ctx.fillRect(0,0,1800,1014);
-    fit(panel.ctx,certImages[index],0,0,1800,1014);
+    panel.ctx.fillStyle='#edf0f5';panel.ctx.fillRect(0,0,panelWidth,panelHeight);
+    fit(panel.ctx,certImages[index],0,0,panelWidth,panelHeight);
     panel.texture.needsUpdate=true;
    }
    return panel.texture;
@@ -255,7 +269,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   if(Math.abs(lastDraw-progress)>.000025){drawCertificates(progress);lastDraw=progress;}
   uniforms.shutdown.value=smooth(range(progress,.535,.548));
   const dancing=musicPlaying&&!/namo\s*namo/i.test(musicTitle);
-  if(mixer&&dancing){mixer.update(dt);groundCharacter();}
+  if(mixer&&dancing){renderer.shadowMap.needsUpdate=true;mixer.update(dt);groundCharacter();}
   if(lastDance!==dancing){lastDance=dancing;host.dataset.pikachuState=dancing?'dancing':'still';}
   baked.uniforms.nightMix.value+=(nightTarget-baked.uniforms.nightMix.value)*damping;
   const night=baked.uniforms.nightMix.value;
@@ -299,7 +313,9 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;}else start();}
  canvas.addEventListener('click',click);canvas.addEventListener('pointermove',move);document.addEventListener('visibilitychange',visibility);
  canvas.addEventListener('wheel',wheel,{passive:false});canvas.addEventListener('touchstart',touchStart,{passive:true});canvas.addEventListener('touchmove',touchMove,{passive:false});canvas.addEventListener('touchend',touchEnd);canvas.addEventListener('touchcancel',touchEnd);
- drawMusic();drawCertificates(.385);pose();camera.position.copy(desiredPos);target.copy(desiredTarget);camera.lookAt(target);renderer.render(scene,camera);
+ drawMusic();drawCertificates(.385);pose();camera.position.copy(desiredPos);target.copy(desiredTarget);camera.lookAt(target);
+ await renderer.compileAsync(scene,camera);
+ renderer.render(scene,camera);
  host.dataset.roomReady='true';host.dataset.removedTvTriangles=String(removedTriangles);onReady?.();draco.dispose();
  return {
   setProgress(p){if(Math.abs(p-progress)>.0003)setLaptopMode(false);progress=p;},
@@ -309,6 +325,6 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   blurLaptop(){setLaptopMode(false);},
   focusLaptop(){setLaptopMode(true);start();},
   selectSong(i){selectedSong=i;if(i*ROW_HEIGHT<musicScroll)musicScroll=i*ROW_HEIGHT;else if((i+1)*ROW_HEIGHT>musicScroll+LIST_BOTTOM-LIST_TOP)musicScroll=(i+1)*ROW_HEIGHT-(LIST_BOTTOM-LIST_TOP);musicScroll=clampScroll(musicScroll,content.songs.length);drawMusic();},
-  dispose(){disposed=true;cancelAnimationFrame(frame);mixer?.stopAllAction();tv.dispose();resizeObserver.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('click',click);canvas.removeEventListener('pointermove',move);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());[day,night,light,controls.texture,...panels.map(panel=>panel.texture),laptop.texture].forEach(t=>t.dispose());renderer.dispose();canvas.remove();}
+  dispose(){disposed=true;cancelAnimationFrame(frame);mixer?.stopAllAction();tv.dispose();resizeObserver.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('click',click);canvas.removeEventListener('pointermove',move);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());[day,night,light,controls.texture,...panels.map(panel=>panel.texture),laptop.texture].forEach(t=>{t.image?.close?.();t.dispose();});renderer.dispose();canvas.remove();}
  };
 }

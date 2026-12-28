@@ -297,3 +297,6 @@ body[data-portfolio-phase='projects'] #pc-overlay-logo { visibility:hidden !impo
 @media (pointer: coarse), (max-width: 768px) {
   .sp-swipe-hint { display: flex; }
 }
+
+.sp-skills-tracking .sp-skill-tools li {backdrop-filter:none;}
+.sp-archive-page {will-change:transform,opacity;}
