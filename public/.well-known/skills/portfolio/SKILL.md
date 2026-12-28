@@ -10,4 +10,4 @@ Use [the HTML overview](https://shlokparekh.xyz/overview.html) for a text versio
 - Projects contains a live demo and source repository for each project.
 - Achievements lists competition rankings separately from certificates.
 - Certificates links to the original documents. Use each document to check its issuer and date.
-- For a visual tour, open [the interactive portfolio](https://shlokparekh.xyz/) and choose the guided slideshow.
+- For a visual tour, open [the interactive portfolio](https://shlokparekh.xyz/) and choose 3D or 2D.

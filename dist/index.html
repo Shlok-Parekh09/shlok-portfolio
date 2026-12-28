@@ -3,27 +3,64 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta charset="utf-8">
-    <meta name="robots" content="noindex, nofollow">
-    <title>SHLOK — Interactive Portfolio</title>
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shlokparekh.xyz/">
+    <title>Shlok Parekh — Interactive Portfolio</title>
     <meta name="description" content="Shlok Parekh — cybersecurity, artificial intelligence, and creative development. Explore skills, certificates, and projects in an interactive 3D portfolio.">
-    <link rel="icon" href="data:,">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="portfolio.css">
     <link rel="stylesheet" href="htb.css">
-    <script defer src="portfolio-scene-adapter.js"></script>
-    <style></style>
-    <script defer src="portfolio-content.js?v=custbuds-20261021"></script>
-    <script defer src="portfolio-errors.js"></script>
-    <script defer src="portfolio-timeline.js"></script>
-    <script defer src="portfolio-warp.js"></script>
-    <script defer src="recruiter-tour.js"></script>
-    <script defer src="playcanvas-stable.min.js"></script>
-    <script defer src="__settings__.js"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GSYBR34HP1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-GSYBR34HP1');
+    </script>
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json">
+    <style>
+      #entry{position:fixed;inset:0;overflow:auto;color:white;background:linear-gradient(#04112299,#020918cf),url('/portfolio/environment/himalayan-window.webp') center/cover;text-align:center;display:grid;place-items:center;padding:24px}
+      #entry h1{font:700 clamp(34px,8.5vw,115px)/.94 Arial;letter-spacing:-.065em;margin:.35em 0}
+      #entry p{font:17px/1.55 Arial;max-width:48ch;margin:22px auto}
+      #entry button,#entry a{display:inline-block;background:white;color:#081523;font:700 13px monospace;padding:17px 21px;cursor:pointer;border:1px solid white;margin:6px;letter-spacing:.05em;text-decoration:none}
+      #entry a{background:#08152380;color:white}
+    </style>
   </head>
   <body>
-    <script defer src="__modules__.js"></script>
-    <script defer src="__start__.js"></script>
-    <script defer src="__loading__.js"></script>
+    <main id="entry">
+      <div>
+        <strong>SHLOK PAREKH</strong>
+        <h1>SECURITY. CODE.<br>CURIOSITY.</h1>
+        <p>I’m Shlok Parekh. I build software that uses AI to detect manipulated media and document fraud.</p>
+        <button id="explore">3D PORTFOLIO</button>
+        <a href="/overview.html">2D PORTFOLIO</a>
+        <div role="status"></div>
+      </div>
+    </main>
+    <script>
+      const entry=document.getElementById('entry');
+      function launch(){
+        if(window.portfolioStarting)return;
+        window.portfolioStarting=true;
+        entry.querySelectorAll('button').forEach(button=>button.disabled=true);
+        entry.querySelector('[role=status]').textContent='Loading 3D portfolio…';
+        for(const src of ["portfolio-scene-adapter.js","portfolio-content.js?v=custbuds-20261021","portfolio-errors.js","portfolio-timeline.js","portfolio-warp.js","playcanvas-stable.min.js","__settings__.js","__modules__.js","__start__.js","__loading__.js"]){
+          const script=document.createElement('script');
+          script.async=false;
+          script.src=src;
+          script.onerror=()=>entry.querySelector('[role=status]').textContent='Could not load 3D. Refresh to retry or use the portfolio link above.';
+          document.body.append(script);
+        }
+      }
+      document.getElementById('explore').onclick=()=>launch();
+      if(location.hash)launch();
+    </script>
   </body>
 </html>
