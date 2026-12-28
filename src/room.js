@@ -79,7 +79,10 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
    try{
     const blob=await (await fetch(url)).blob();
     const bitmap=await createImageBitmap(blob,{resizeWidth:size,resizeHeight:size,resizeQuality:'medium',colorSpaceConversion:'none'});
-    maps.push(new THREE.Texture(bitmap));
+    // A manually constructed texture needs an explicit first GPU upload.
+    const texture=new THREE.Texture(bitmap);
+    texture.needsUpdate=true;
+    maps.push(texture);
    }catch{maps.push(await textures.loadAsync(url));}
   }
   return maps;
@@ -315,6 +318,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  canvas.addEventListener('wheel',wheel,{passive:false});canvas.addEventListener('touchstart',touchStart,{passive:true});canvas.addEventListener('touchmove',touchMove,{passive:false});canvas.addEventListener('touchend',touchEnd);canvas.addEventListener('touchcancel',touchEnd);
  drawMusic();drawCertificates(.385);pose();camera.position.copy(desiredPos);target.copy(desiredTarget);camera.lookAt(target);
  await renderer.compileAsync(scene,camera);
+ for(const map of [day,night,light]){renderer.initTexture(map);await new Promise(requestAnimationFrame);}
  renderer.render(scene,camera);
  host.dataset.roomReady='true';host.dataset.removedTvTriangles=String(removedTriangles);onReady?.();draco.dispose();
  return {
