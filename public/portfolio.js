@@ -300,7 +300,7 @@ ShlokPortfolio.prototype.syncAudio=function(){
 };
 ShlokPortfolio.prototype.applyIris=function(){if(!this.ending)return;const iris=this.T.iris(this.progress),radius=Math.hypot(innerWidth,innerHeight)/2+4;this.ending.style.clipPath=`circle(${radius*iris.reveal}px at 50% 50%)`;this.ending.style.filter=`saturate(${iris.color}) brightness(${.62+iris.color*.38})`;if(iris.reveal===1.0){this.canvas.style.opacity='0';}else{this.canvas.style.opacity='1';}};
 ShlokPortfolio.prototype.onProgress=function(p){
-  if(window.__sceneWarmup)return;this.progress=p;const T=this.T;
+  if(window.__sceneWarmup||this.lastAppliedProgress===p)return;this.lastAppliedProgress=p;this.progress=p;const T=this.T;
   // Keep each document and the screen shutdown under direct scroll control.
   if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.724)&&!(p>=.266&&p<.359);
   if(p>=.204&&!this.hallRequested){
@@ -365,9 +365,9 @@ ShlokPortfolio.prototype.onProgress=function(p){
   this.contactLayer.style.transform=`scale(${1.08-.08*ending.contact})`;
   this.contact.hidden=!active||ending.contact===0;this.contact.style.opacity=String(ending.contact);
   this.contact.style.pointerEvents=contactActive?'auto':'none';this.contact.inert=!contactActive;
-  this.filmStatus.textContent=contactActive?'INTERSTELLAR · QUENTINGAMING / CONTACT':'SHLOK / THE JOURNEY CONTINUES';
+  if(oldEndingIndex!==this.endingIndex)this.filmStatus.textContent=contactActive?'INTERSTELLAR · QUENTINGAMING / CONTACT':'SHLOK / THE JOURNEY CONTINUES';
   if(oldEndingIndex!==this.endingIndex)this.syncAudio();
-  if(phase!==this.phase)this.syncAudio();this.applyIris();this.phase=phase;
+  if(phase!==this.phase)this.syncAudio();if(active||this.phase==='ending')this.applyIris();this.phase=phase;
 };
 ShlokPortfolio.prototype.openDetail=function(item,meta,links){this.detailImage.src=item.image;this.detailImage.alt=item.title;if(!this.dialog.open)this.dialog.showModal();};
 ShlokPortfolio.prototype.openCertificate=function(){this.documents[this.certificateIndex]?.click();};

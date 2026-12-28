@@ -16,7 +16,7 @@ const bakedFragment=`varying vec2 vUv;uniform sampler2D dayMap;uniform sampler2D
 }`.replace(';#include',';\n#include');
 
 // Screen-only transition: the last credential stays flat while electricity erases it.
-const screenFragment=`varying vec2 vUv;uniform sampler2D screen;uniform float shutdown;
+const screenFragment=`varying vec2 vUv;uniform sampler2D screen, nextScreen, controlsMap; uniform float slide, showControls;uniform float shutdown;
 void main(){
  vec2 uv=vec2(1.0-vUv.x,vUv.y);
  float band=1.0-smoothstep(0.,.82,shutdown);
@@ -24,7 +24,13 @@ void main(){
  vec2 d=abs(uv-.5)*2.;
  float mask=(1.-smoothstep(band,band+.009,d.y))*(1.-smoothstep(line,line+.01,d.x));
  uv.y=.5+(uv.y-.5)/max(.003,band);
- vec3 rgb=texture2D(screen,clamp(uv,0.,1.)).rgb;
+ float x=uv.x+slide;
+ vec3 rgb=x<1. ? texture2D(screen,vec2(x,uv.y)).rgb : texture2D(nextScreen,vec2(x-1.,uv.y)).rgb;
+ vec2 buttonUV=(uv*vec2(1800.,1014.)-vec2(1480.,30.))/vec2(320.,50.);
+ if(showControls>.5 && all(greaterThanEqual(buttonUV,vec2(0.))) && all(lessThanEqual(buttonUV,vec2(1.)))){
+   vec4 button=texture2D(controlsMap,buttonUV);
+   rgb=mix(rgb,button.rgb,button.a);
+ }
  rgb=mix(rgb,vec3(.62,.81,1.),smoothstep(.55,.81,shutdown));
  gl_FragColor=vec4(rgb*mask*line,1.);
 #include <colorspace_fragment>
@@ -97,8 +103,15 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   windowMesh.material.map=texture;windowMesh.material.needsUpdate=true;
  });
  // No author photos, photo-frame display texture, TV, emulator, or wall profile icons are imported.
- const certificate=canvasTexture(1800,1014),laptop=canvasTexture(1200,720);
- const uniforms={screen:{value:certificate.texture},shutdown:{value:0}};
+ const panels=[canvasTexture(1800,1014),canvasTexture(1800,1014)];
+ const controls=canvasTexture(320,50);
+ for(const [x,label] of [[0,'Website'],[160,'GitHub']]){
+  const c=controls.ctx;
+  c.fillStyle='#181717';c.fillRect(x,0,140,50);
+  c.fillStyle='#fff';c.font='bold 18px sans-serif';c.fillText(label,x+35,31);
+ }
+ const laptop=canvasTexture(1200,720);
+ const uniforms={screen:{value:null},nextScreen:{value:null},slide:{value:0},controlsMap:{value:controls.texture},showControls:{value:1},shutdown:{value:0}};
  const monitor=source.getObjectByName('monitor');monitor.material=new THREE.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:screenFragment,side:THREE.DoubleSide});scene.add(monitor);
  laptop.texture.flipY = false;
  const musicScreen=source.getObjectByName('laptop');musicScreen.material=new THREE.MeshBasicMaterial({map:laptop.texture,toneMapped:false,side:THREE.DoubleSide});scene.add(musicScreen);
@@ -194,19 +207,22 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  function drawCertificates(value){
   const count=content.projects.length;
   const sequence=range(value,.385,.525)*(count-1),i=Math.min(count-1,Math.floor(sequence)),fraction=smooth(range(sequence-i,.55,1));
-  const drawKey=`${i}:${fraction.toFixed(3)}:${value<.535}`;
-  if(drawCertificates.key===drawKey)return;drawCertificates.key=drawKey;
-  const c=certificate.ctx,w=1800,h=1014;
-  c.fillStyle='#edf0f5';c.fillRect(0,0,w,h);
-  c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
-  for(let n=i;n<=Math.min(i+1,count-1);n++)fit(c,certImages[n],(n-i-fraction)*w,0,w,h);
-  c.restore();
-  const shown=fraction>.5?Math.min(i+1,count-1):i;
-  if(value<.535){
-   c.fillStyle='#181717';c.fillRect(w-320,h-80,140,50);c.fillRect(w-160,h-80,140,50);
-   c.fillStyle='#fff';c.font='bold 18px sans-serif';c.fillText('Website',w-285,h-49);c.fillText('GitHub',w-122,h-49);
+  // Alternate buffers so the incoming image becomes the current one without another upload.
+  function panelFor(index){
+   const panel=panels[index%2];
+   if(panel.index!==index){
+    panel.index=index;
+    panel.ctx.fillStyle='#edf0f5';panel.ctx.fillRect(0,0,1800,1014);
+    fit(panel.ctx,certImages[index],0,0,1800,1014);
+    panel.texture.needsUpdate=true;
+   }
+   return panel.texture;
   }
-  certificate.texture.needsUpdate=true;
+  uniforms.screen.value=panelFor(i);
+  uniforms.nextScreen.value=panelFor(Math.min(i+1,count-1));
+  uniforms.slide.value=fraction;
+  uniforms.showControls.value=value<.535?1:0;
+  const shown=fraction>.5?Math.min(i+1,count-1):i;
   if(shown!==lastCert){lastCert=shown;onCertificate?.(shown,true);host.dataset.certificate=String(shown);}
  }
  function pose(){
@@ -293,6 +309,6 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
   blurLaptop(){setLaptopMode(false);},
   focusLaptop(){setLaptopMode(true);start();},
   selectSong(i){selectedSong=i;if(i*ROW_HEIGHT<musicScroll)musicScroll=i*ROW_HEIGHT;else if((i+1)*ROW_HEIGHT>musicScroll+LIST_BOTTOM-LIST_TOP)musicScroll=(i+1)*ROW_HEIGHT-(LIST_BOTTOM-LIST_TOP);musicScroll=clampScroll(musicScroll,content.songs.length);drawMusic();},
-  dispose(){disposed=true;cancelAnimationFrame(frame);mixer?.stopAllAction();tv.dispose();resizeObserver.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('click',click);canvas.removeEventListener('pointermove',move);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());[day,night,light,certificate.texture,laptop.texture].forEach(t=>t.dispose());renderer.dispose();canvas.remove();}
+  dispose(){disposed=true;cancelAnimationFrame(frame);mixer?.stopAllAction();tv.dispose();resizeObserver.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('click',click);canvas.removeEventListener('pointermove',move);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());[day,night,light,controls.texture,...panels.map(panel=>panel.texture),laptop.texture].forEach(t=>t.dispose());renderer.dispose();canvas.remove();}
  };
 }
