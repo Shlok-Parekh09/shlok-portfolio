@@ -13,9 +13,3 @@ cover.addEventListener('pointermove',e=>{
 });
 cover.addEventListener('pointerleave',()=>art.style.translate='0 0');
 new IntersectionObserver(([entry])=>cover.classList.toggle('paused',!entry.isIntersecting)).observe(cover);
-function reveal(){
- const section=document.getElementById(location.hash.slice(1));
- if(section?.tagName==='DETAILS')section.open=true;
-}
-addEventListener('hashchange',reveal);
-reveal();
