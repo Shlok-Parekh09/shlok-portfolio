@@ -1357,7 +1357,15 @@ pc.script.createLoadingScreen(function (app) {
         // Instead: always wait for the warm-up signal; a 1 s probe bails out
         // only if no warm-up ever STARTED (SceneManager missing/stale), and a
         // long stop-loss covers a warm-up that started but never finished.
-        var complete = function () { loadingComplete = true; };
+        var complete = function () {
+            // Give the room a bounded window to finish compiling before accepting scroll.
+            const reveal = () => { loadingComplete = true; };
+            const timeout = setTimeout(reveal, 6500);
+            Promise.resolve(window.portfolioRoomReady).then(() => {
+                clearTimeout(timeout);
+                reveal();
+            }, reveal);
+        };
         if (window.__warmupDone) { complete(); return; }
 
         var safety = setTimeout(complete, 25000);   // stop-loss: broken warm-up

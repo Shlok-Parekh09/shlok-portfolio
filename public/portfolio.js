@@ -27,7 +27,7 @@ ShlokPortfolio.prototype.initialize = function () {
       this.hall.update(this.progress);
     }).catch(error=>console.error('Server hall',error));
   }
-  this.loadRoom();
+  window.portfolioRoomReady=this.loadRoom();
 
   this.listen(window,'keydown',e=>{if(this.laptopFocused){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();this.room?.blurLaptop();}}},{capture:true});
   this.listen(window,'resize',()=>this.layout());
@@ -252,7 +252,7 @@ ShlokPortfolio.prototype.buildRoom=function(){
    if(initialTitle&&this.content.songs[0])initialTitle.textContent=this.content.songs[0].title;
    if(initialArtist&&this.content.songs[0])initialArtist.textContent=this.content.songs[0].artist;
   this.loadRoom=()=>{if(this.roomRequested)return;this.roomRequested=true;
-  import('/room.js').then(m=>m.createRoom(this.roomHost,this.content,{
+  return import('/room.js').then(m=>m.createRoom(this.roomHost,this.content,{
     onCertificate:i=>{this.projectIndex=i;},
     onSong:i=>this.selectSong(i),onLaptopFocus:focused=>this.setLaptopFocus(focused),onReady:()=>{this.roomLoading.hidden=true;}
   })).then(room=>{if(this.disposed){room.dispose();return;}this.room=room;room.setProgress(this.progress);room.setNight(this.nightMode);room.setActive(this.progress>=.327&&this.progress<.56);this.updateMusicState();}).catch(error=>{console.error('[SHLOK room]',error);this.roomLoading.textContent='The room could not load. You can still scroll onward to certificates and contact.';});};
