@@ -5,7 +5,8 @@ import {display} from './hall-display.js';
 const entries=[
   ['e-Raksha Hackathon 2026','January 2026','Top 20 National Finalist','Reached the Top 20 National Finals at the e-Raksha Hackathon 2026 Grand Finale held at IIT Delhi (Jan 16–18, 2026). Built CyberRaksha (SynPhi), an offline-first, edge-based multimodal deepfake detection architecture designed to verify video, image, and audio authenticity in real time.'],
   ['DSCI BFSI FinSec','May 2026','Top 10 Finalist (10th Place)','Secured 10th place out of 24 finalists at the DSCI BFSI FinSec Hackathon Finals held at The Westin Mumbai Powai Lake, competing as a ThreatOps Analyst under the handle Lazarus. Investigated endpoint compromise chains and obfuscated PowerShell payloads using SentinelOne EDR - scoring 5,060 points with 51 flags captured and 0 hints taken in 2h 37m.'],
-  ["VJTI Cognition NEXT'26 AI Hackathon",'October 2026','2nd Place',"Secured 1st Runner-Up (₹13,000 prize) for Problem Statement 3 at the Cognition NEXT'26 AI Hackathon hosted at VJTI Mumbai (Oct 23–24, 2026), competing as Team Code Titans alongside Yug Shah. Built CodeGuard, a real-time pre-execution safety layer and application-layer Intrusion Prevention System (IPS) designed to inspect and secure LLM-generated code before execution."]
+  ["VJTI Cognition NEXT'26 AI Hackathon",'October 2026','2nd Place',"Secured 1st Runner-Up (₹13,000 prize) for Problem Statement 3 at the Cognition NEXT'26 AI Hackathon hosted at VJTI Mumbai (Oct 23–24, 2026), competing as Team Code Titans alongside Yug Shah. Built CodeGuard, a real-time pre-execution safety layer and application-layer Intrusion Prevention System (IPS) designed to inspect and secure LLM-generated code before execution."],
+  ['APEX CTF','2026','4th Place','Led my team to 4th place in the APEX CTF team rankings. We competed as h4c3k875, finishing among the top four teams on the leaderboard.']
 ];
 function ease(a,b,p){
   const t=T.MathUtils.clamp((p-a)/(b-a),0,1);
@@ -102,7 +103,6 @@ export function createHall(owner){
   for(const side of [-1,1])for(const z of [2.212,-1.874,-5.808]){
     box(scene,side*2.58,-22.96,z,1.16,2.23,1.82,mask).renderOrder=-1;
   }
-  const sound=new Audio('/portfolio/room/compute.ogg');sound.volume=.15;
   let progress=0,disposed=false,last=-1,dirty=true;
   const centers=[.289,.302,.315];
   const bays=[2.212,-1.874,-5.808];
@@ -142,7 +142,7 @@ export function createHall(owner){
     if(label)label.render.enabled=p<.268;
     dirty=dirty||progress!==p;progress=p;
     root.hidden=p<.278||p>=.338;
-    if(root.hidden){sound.pause();last=-1;roomHost.style.clipPath='';}
+    if(root.hidden){last=-1;roomHost.style.clipPath='';}
   }
   function render(){
     if(root.hidden||disposed)return;
@@ -175,7 +175,6 @@ export function createHall(owner){
       if(!bay.visible)return;
       if(last!==i&&extension>.12){
         last=i;description.textContent=entries[i].join(' · ');
-        if(!document.hidden){sound.currentTime=0;sound.play().catch(()=>{});}
       }
       drawer.position.z=.89*extension;
       for(const rail of rails){rail.scale.z=drawer.position.z;rail.position.z=drawer.position.z/2;}
@@ -188,7 +187,6 @@ export function createHall(owner){
       screen.group.position.y=size.y*screen.group.scale.y/2;
       pivot.position.y=.056+open*(.514-size.y*factor/2);
     });
-    if(p>.321||p<.28)sound.pause();
     door.hinge.rotation.y=-reveal*Math.PI*.54;
     if(p>=.328){
       const distance=Math.max(.001,y+24.041);
@@ -207,7 +205,7 @@ export function createHall(owner){
   return {update,dispose(){
     disposed=true;window.removeEventListener('resize',resize);app.off('prerender',render);
     wall.destroy();black.destroy();if(label)label.render.enabled=true;
-    release(scene);door.texture.dispose();trays.forEach(s=>s.screen.dispose());sound.pause();
+    release(scene);door.texture.dispose();trays.forEach(s=>s.screen.dispose());
     renderer.dispose();root.remove();
   }};
 }

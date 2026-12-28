@@ -23,10 +23,10 @@ export function display(entry,i,redraw){
     wash.addColorStop(0,'#27231d');wash.addColorStop(.63,'#101112');wash.addColorStop(1,'#08090b');
     c.fillStyle=wash;c.fillRect(0,0,w,h);
     c.fillStyle='#f7cf89';c.font='500 24px monospace';
-    c.fillText('0'+(i+1)+'  /  03     ACHIEVEMENTS',48,64);
+    c.fillText('0'+(i+1)+'  /  04     ACHIEVEMENTS',48,64);
     c.textAlign='right';c.fillText(date.toUpperCase(),w-48,64);c.textAlign='left';
-    for(let j=0;j<3;j++){
-      const part=(w-120)/3;
+    for(let j=0;j<4;j++){
+      const part=(w-120)/4;
       c.fillStyle=j===i?'#ffd393':'#584930';c.fillRect(48+j*(part+12),99,part,4);
     }
     if(ready){
@@ -61,7 +61,9 @@ export function display(entry,i,redraw){
     texture.needsUpdate=true;
   }
   photo.onload=()=>{ready=true;paint();redraw();};
-  if(i===1){
+  if(i===3){
+    photo.src='/portfolio/room/apex-ctf-team-rankings.jpg';
+  }else if(i===1){
     // Only the leaderboard's rank, player, score and name columns ship to the browser.
     fetch('/portfolio/room/leaderboard.bin').then(r=>r.arrayBuffer()).then(bytes=>{
       const rgb=new Uint8Array(bytes);
