@@ -59,7 +59,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  const mobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.4));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.25,Math.sqrt(2304000/(innerWidth*innerHeight))));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
  const canvas=renderer.domElement;canvas.className='sp-room-canvas';canvas.setAttribute('aria-label','Shlok’s 3D room. Scroll through certificates on the PC; select the laptop to choose music.');host.prepend(canvas);
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c6a2a1');
  const camera=new THREE.PerspectiveCamera(58,1,.05,80);
@@ -287,7 +287,7 @@ export async function createRoom(host,content,{onCertificate,onSong,onReady,onLa
  host.dataset.roomReady='true';host.dataset.removedTvTriangles=String(removedTriangles);onReady?.();draco.dispose();
  return {
   setProgress(p){if(Math.abs(p-progress)>.0003)setLaptopMode(false);progress=p;},
-  setActive(value){active=value;tv.setActive(value);host.dataset.tvState=tv.status.state;if(active)start();else{cancelAnimationFrame(frame);frame=0;}},
+  setActive(value){if(active===value)return;active=value;tv.setActive(value);host.dataset.tvState=tv.status.state;if(active)start();else{cancelAnimationFrame(frame);frame=0;}},
   setMusicState(playing,title){musicPlaying=playing;musicTitle=title;},
   setNight(value){nightTarget=value?1:0;host.dataset.lighting=value?'night':'morning';},
   blurLaptop(){setLaptopMode(false);},

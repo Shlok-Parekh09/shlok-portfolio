@@ -92,7 +92,7 @@ export function createHall(owner){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.02,80);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   renderer.localClippingEnabled=true;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35,Math.sqrt(2600000/(innerWidth*innerHeight))));
   root.prepend(renderer.domElement);
   scene.add(new T.HemisphereLight(0xfff4db,0x88766b,1.75));
   const lamp=new T.PointLight(0xffd79c,9,6);scene.add(lamp);
@@ -100,12 +100,12 @@ export function createHall(owner){
   // Share the rack sightlines with the transparent hall renderer so the
   // permanent end wall stays behind the cabinets during both camera turns.
   const mask=new T.MeshBasicMaterial({colorWrite:false});
-  for(const side of [-1,1])for(const z of [2.212,-1.874,-5.808]){
+  for(const side of [-1,1])for(const z of [2.212,-1.874,-5.808,-5.808]){
     box(scene,side*2.58,-22.96,z,1.16,2.23,1.82,mask).renderOrder=-1;
   }
   let progress=0,disposed=false,last=-1,dirty=true;
-  const centers=[.289,.302,.315];
-  const bays=[2.212,-1.874,-5.808];
+  const centers=[.288,.298,.308,.318];
+  const bays=[2.212,-1.874,-5.808,-5.808];
   const metal=new T.MeshStandardMaterial({color:0x4a4741,metalness:.54,roughness:.31});
   const edge=new T.MeshStandardMaterial({color:0xe4af5b,emissive:0x714200});
   const trays=entries.map((entry,i)=>{
@@ -152,7 +152,7 @@ export function createHall(owner){
     const reveal=ease(.328,.333,p);
     const tilt=ease(.322,.328,p);
     const drop=ease(.332,.338,p);
-    const z=4-1.788*ease(.278,.288,p)-4.086*ease(.293,.298,p)-3.934*ease(.306,.311,p)
+    const z=4-1.788*ease(.278,.288,p)-4.086*ease(.291,.295,p)-3.934*ease(.301,.305,p)
       -2.742*ease(.319,.328,p);
     const y=-23+.14*turn+.47*straight-1.55*drop;
     const yaw=90*turn;
@@ -169,8 +169,8 @@ export function createHall(owner){
     const vf=2*Math.tan(camera.fov*Math.PI/360);
     trays.forEach(({bay,drawer,pivot,rails,screen},i)=>{
       const delta=Math.abs(p-centers[i]);
-      const extension=1-ease(.00315,.00595,delta);
-      const open=1-ease(.00175,.00315,delta);
+      const extension=1-ease(.0028,.00495,delta);
+      const open=1-ease(.00175,.0028,delta);
       bay.visible=extension>0;
       if(!bay.visible)return;
       if(last!==i&&extension>.12){

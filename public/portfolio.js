@@ -327,9 +327,10 @@ ShlokPortfolio.prototype.onProgress=function(p){
   this.room?.setProgress(p);this.room?.setActive(inRoom);
   this.laptopAccess.hidden=p<.338||p>=.535;this.lightButton.hidden=p<.338||p>=.535;this.roomHint.hidden=p>=.535;
   this.roomHost.querySelector('.sp-room-caption').style.opacity=String(T.smooth(T.range(p,.341,.35))*(1-T.smooth(T.range(p,.525,.535))));
-  if(inRoom){
+  if(inRoom&&this.roomCaptionKey!==(p<.385?-1:Math.floor(T.range(p,.385,.525)*(this.content.projects.length-1)+.225))){
     const projects=this.content.projects;
     this.projectIndex=Math.min(projects.length-1,Math.floor(T.range(p,.385,.525)*(projects.length-1)+.225));
+    this.roomCaptionKey=p<.385?-1:this.projectIndex;
     this.roomEyebrow.textContent=p<.385?'02 / THE LEARNING ROOM':'02 / PROJECT ARCHIVE · '+(this.projectIndex+1)+' OF '+projects.length;
     this.roomTitle.textContent=p<.385?'A space for curiosity.':projects[this.projectIndex]?.title||'';
     this.roomHint.textContent=p<.385?'Scroll to explore the PC archive. Select the laptop for music.':'Keep scrolling to enter the monitor and view my certificates.';
