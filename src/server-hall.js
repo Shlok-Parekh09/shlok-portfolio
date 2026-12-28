@@ -131,19 +131,39 @@ export function createHall(owner){
       o.material.color.setHex(0x96866e);o.material.metalness=.47;o.material.roughness=.38;
     }});
     trays.forEach(({drawer})=>drawer.add(tray.clone()));
-    renderer.compileAsync(scene,camera);
+    // Compile with the rack clipping planes and actually upload each LCD before arrival.
+    renderer.compileAsync(scene,camera).then(async()=>{
+      for(const {screen} of trays){
+        if(disposed||!root.hidden)return;
+        renderer.initTexture(screen.group.children[1].material.map);
+        await new Promise(requestAnimationFrame);
+      }
+      if(disposed||!root.hidden)return;
+      camera.position.set(0,-22.86,2.212);
+      camera.rotation.set(0,Math.PI/2,0);
+      renderer.render(scene,camera);
+      dirty=true;
+    });
     dirty=true;
   });
   function resize(){
-    camera.aspect=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight,false);
+    parked=-1;app.renderNextFrame=true;camera.aspect=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight,false);
     trays.forEach(({screen})=>screen.resize(camera.aspect));dirty=true;
   }
+  // Camera holds between rail movements. Preserve the underlying canvas during a
+  // hold and keep updating the transparent tray independently.
+  let parked=-1;
   function update(p){
     wall.enabled=p>=.278&&p<.338;
     if(label)label.render.enabled=p<.268;
     dirty=dirty||progress!==p;progress=p;
     root.hidden=p<.278||p>=.338;
     if(root.hidden){last=-1;roomHost.style.clipPath='';}
+    const stop=p>=.288&&p<=.291?0:p>=.295&&p<=.301?1:p>=.305&&p<=.319?2:-1;
+    const reuse=stop>=0&&stop===parked;
+    parked=stop;
+    if(reuse)render();
+    return reuse;
   }
   function render(){
     if(root.hidden||disposed)return;

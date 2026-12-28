@@ -315,16 +315,16 @@ ShlokPortfolio.prototype.onProgress=function(p){
   if(window.__sceneWarmup||this.lastAppliedProgress===p)return;this.lastAppliedProgress=p;this.progress=p;const T=this.T;
   // Keep each document and the screen shutdown under direct scroll control.
   if(this.scrollController)this.scrollController.snapEnabled=this.originalSnapEnabled&&!(p>=.50&&p<.724)&&!(p>=.266&&p<.359);
-  this.hall?.update(p);
+  const reuseAisle=this.hall?.update(p);
 
   if(p>=.62)this.loadContact?.();
   const phase=p>=.704?'ending':p>=.582?'projects':p>=.338?'room':p>=.273?'servers':p>=.198?'land':p>=.14?'intro':'orbit';
-  document.body.dataset.portfolioPhase=phase;this.ui.dataset.progress=p.toFixed(5);this.skillsTracking.hidden=phase!=='land';
+  if(this.phase!==phase){document.body.dataset.portfolioPhase=phase;this.skillsTracking.hidden=phase!=='land';}
   if(phase==='land'){this.skillsTracking.style.opacity=T.smooth(T.range(p,.208,.216))*(1-T.smooth(T.range(p,.268,.273)));this.setSkill(Math.min(5,Math.floor(T.range(p,.214,.266)*6)));}
   const inRoom=p>=.327&&p<.56;this.roomHost.hidden=!inRoom;
   // Keep script/audio updates alive, but do not draw the hidden PlayCanvas scene
   // underneath the opaque Three.js room or final contact image.
-  this.app.autoRender=p<.338||(!this.room&&p<.575);
+  this.app.autoRender=!reuseAisle&&(p<.338||(!this.room&&p<.575));
   this.roomHost.style.opacity=p>=.328?1:0;
   this.room?.setProgress(p);this.room?.setActive(inRoom);
   this.laptopAccess.hidden=p<.338||p>=.535;this.lightButton.hidden=p<.338||p>=.535;this.roomHint.hidden=p>=.535;
