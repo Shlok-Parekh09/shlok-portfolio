@@ -69,7 +69,7 @@ const visibleBodies=new IntersectionObserver(entries=>{
   for(const e of entries)e.target.classList.toggle('nearby',e.isIntersecting);
 });
 bodies.forEach((globe,index)=>{
-  const sector=globe.parentElement.dataset.sector;
+  const sector=globe.closest('[data-sector]').dataset.sector;
   const probe=new Image();
   probe.src='/orbit/probe-'+index+'.webp';
   probe.alt='';
@@ -194,7 +194,7 @@ function render(){
     const top=stop.getBoundingClientRect().top;
     if(top<h*.56)current=stop;
     const globe=stop.querySelector('.planet');
-    if(globe&&!motion.matches)globe.style.transform='translateY('+Math.round(-top*(w > 820 ? .17 : 0))+'px) rotate('+(-14+mouse*3)+'deg)';
+    if(globe&&!motion.matches)globe.style.transform='translateY('+Math.round(-top*(w > 820 ? (globe.closest('.planet-rise') ? .045 : .17) : 0))+'px) rotate('+(-14+mouse*3)+'deg)';
   }
   if(lastStop!==current){
     lastStop=current;
@@ -251,4 +251,15 @@ viewer.addEventListener('click',event=>{
   if(event.target!==viewer)return;
   const rect=viewer.getBoundingClientRect();
   if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)viewer.close();
+});
+
+const menu=$('#menu');
+function setMenu(open){
+  menu.setAttribute('aria-expanded',String(open));
+  menu.textContent=open?'Close':'Menu';
+}
+menu.onclick=()=>setMenu(menu.getAttribute('aria-expanded')!=='true');
+document.addEventListener('click',event=>{if(menu.getAttribute("aria-expanded")==="true"&&event.target!==menu&&event.isTrusted)setMenu(false)});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){setMenu(false);menu.focus()}
 });

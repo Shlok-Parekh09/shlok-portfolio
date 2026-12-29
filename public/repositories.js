@@ -85,8 +85,9 @@
     list.replaceChildren();
     for(const repo of matches){
       const li=element('li',''),link=element('a','');
+      link.dataset.language=repo.language||'Other';
       link.href='https://github.com/Shlok-Parekh09/'+encodeURIComponent(repo.name);
-      link.append(element('small',repo.language||'Other'),element('h3',repo.name+' ↗'));
+      link.append(element('small',repo.language||'Other'),element('h3',repo.name));
       if(repo.description)link.append(element('p',repo.description));
       link.append(element('time','Updated '+new Date(repo.updated_at).toLocaleDateString('en-GB',{dateStyle:'medium'})));
       li.append(link);
@@ -159,4 +160,122 @@
     window.addEventListener('online',refresh);
   }
   start();
+})();
+
+// Count authored public commits, not pushes or repository updates.
+(()=>{
+  const panel=document.querySelector('#activity'),grid=panel.querySelector('#calendar');
+  const total=panel.querySelector('#commit-total'),daily=panel.querySelector('#daily');
+  const day=86400000;
+  const iso=t=>new Date(t).toISOString().slice(0,10);
+  let year=new Date().getUTCFullYear(),last=0,loading=false;
+  const years=panel.querySelector('#years');
+  for(let y=year;y>=2024;y--){
+    const button=document.createElement('button');
+    button.textContent=y;
+    button.onclick=()=>{if(year!==y){year=y;last=0;refresh()}};
+    years.append(button);
+  }
+  function draw({days,checked},stale=false){
+    const dates=Object.keys(days);
+    const counts=Object.values(days),peak=Math.max(...counts);
+    const labelFor=date=>new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+    const sum=counts.reduce((a,b)=>a+b,0),active=counts.filter(Boolean).length;
+    total.textContent=sum+(sum===1?' commit on ':' commits on ')+active+(active===1?' day in ':' days in ')+year+
+      (peak?' · Peak of '+peak+' on '+labelFor(dates[counts.indexOf(peak)]):'')+(stale?' · Saved '+iso(checked):'');
+    grid.replaceChildren();
+    for(const date of dates){
+      const n=days[date],btn=document.createElement('button');
+      const label=new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})+' · '+n+(n===1?' commit':' commits');
+      if(date===dates[0])btn.style.gridRowStart=(new Date(date).getUTCDay()+6)%7+1;
+      btn.tabIndex=-1;
+      btn.title=label;
+      btn.onpointerenter=()=>{daily.textContent=label};
+      btn.onpointerleave=()=>{daily.textContent=grid.querySelector('[aria-pressed=true]')?.title||label};
+      btn.setAttribute('aria-label',label);
+      btn.setAttribute('aria-pressed','false');
+      btn.dataset.level=n>=10?4:n>=5?3:n>=2?2:n?1:0;
+      btn.onkeydown=e=>{
+        const step={ArrowDown:1,ArrowUp:-1,ArrowLeft:-7,ArrowRight:7}[e.key];
+        if(!step)return;
+        e.preventDefault();
+        const next=grid.querySelectorAll('button')[dates.indexOf(date)+step];
+        if(next){next.click();next.focus()}
+      };
+      btn.onclick=()=>{
+        const old=grid.querySelector('[aria-pressed=true]');
+        if(old){old.tabIndex=-1;old.setAttribute('aria-pressed','false')}
+        btn.tabIndex=0;
+        btn.setAttribute('aria-pressed','true');
+        daily.textContent=label;
+      };
+      grid.append(btn);
+    }
+    grid.querySelector('button:last-child').click();
+    for(const [i,date] of dates.entries()){
+      if(!date.endsWith('-01'))continue;
+      const label=document.createElement('span');
+      label.textContent=labelFor(date).split(' ').pop();
+      const week=Math.floor((i+(new Date(dates[0]).getUTCDay()+6)%7)/7);
+      label.style.left='calc(5px + '+week+' * var(--pitch))';
+      grid.append(label);
+    }
+    grid.parentElement.scrollLeft=grid.scrollWidth;
+  }
+  async function refresh(){
+    const now=Date.now();
+    if(loading||document.hidden||last&&iso(last)===iso(now)&&now-last<86400000)return;
+    const key='sp-commits-'+year;
+    loading=true;
+    for(const button of years.children){
+      button.disabled=true;
+      button.setAttribute('aria-pressed',String(Number(button.textContent)===year));
+    }
+    let saved;
+    try{
+      try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+      if(saved&&iso(saved.checked)===iso(now)&&now-saved.checked<86400000){
+        draw(saved);last=saved.checked;return;
+      }
+      if(!saved && year===2026){
+        try{
+          const snapshot=await fetch('/orbit/commits-2026.json');
+          if(snapshot.ok)saved=await snapshot.json();
+        }catch{}
+      }
+      if(saved?.days)draw(saved,true);
+      const start=Date.UTC(year,0,1),end=Math.min(now,Date.UTC(year+1,0,1)-1);
+      const days=Object.fromEntries(Array.from({length:Math.floor((end-start)/day)+1},(_,i)=>[iso(start+i*day),0]));
+      const query='author:Shlok-Parekh09 author-date:'+iso(start)+'T00:00:00Z..'+iso(end)+'T23:59:59Z';
+      const seen=new Set();
+      for(let page=1;page<=10;page++){
+        const res=await fetch('https://api.github.com/search/commits?q='+encodeURIComponent(query)+'&per_page=100&page='+page,{signal:AbortSignal.timeout(12000)});
+        if(!res.ok)throw Error();
+        const data=await res.json();
+        if(data.incomplete_results||data.total_count>1000)throw Error();
+        for(const item of data.items){
+          const date=iso(item.commit.author.date);
+          if(date in days&&!seen.has(item.sha))days[date]++;
+          seen.add(item.sha);
+        }
+        if(page*100>=data.total_count)break;
+      }
+      last=now;
+      const result={days,checked:now};
+      draw(result);
+      try{localStorage.setItem(key,JSON.stringify(result))}catch{}
+    }catch{
+      if(saved?.days)draw(saved,true);
+      else {grid.replaceChildren();daily.textContent='';total.textContent='Activity unavailable. View my profile on GitHub.';}
+    }finally{loading=false;for(const button of years.children)button.disabled=false}
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    observer.disconnect();
+    refresh();
+    setInterval(refresh,900000);
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('online',refresh);
+  },{rootMargin:'700px'});
+  observer.observe(panel);
 })();

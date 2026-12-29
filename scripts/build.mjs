@@ -5,7 +5,12 @@ import './build-room.mjs';
 import './build-hall.mjs';
 import {buildSolves} from './build-solves.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-await buildSolves();
+// A portfolio-only checkout can omit the optional write-up source.
+const solvesSource = path.join(root, 'content/htb-solves.json');
+const hasSolves = await stat(solvesSource).catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+});
+if (hasSolves?.isFile()) await buildSolves();
 // Packaging only. Run `npm run verify` separately when verification is wanted.
 await mkdir(path.join(root, 'dist'), { recursive: true });
 // Keep original source media in public for recovery, but do not ship replaced assets.

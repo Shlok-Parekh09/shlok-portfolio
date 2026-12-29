@@ -1,0 +1,8 @@
+/portfolio/environment/cover-v1-portrait.webp
+  Cache-Control: public, max-age=31536000, immutable
+/portfolio/environment/cover-v1-wide.webp
+  Cache-Control: public, max-age=31536000, immutable
+/favicon*
+  Cache-Control: public, max-age=604800
+/portfolio/environment/cover-v1-phone.webp
+  Cache-Control: public, max-age=31536000, immutable

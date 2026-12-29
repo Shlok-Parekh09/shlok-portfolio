@@ -47,10 +47,11 @@ const server = http.createServer((req, res) => {
   try { urlPath = decodeURIComponent(urlPath); } catch (_) {}
   if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
 
+  if (urlPath === '/overview') urlPath = '/overview.html';
   const filePath = path.join(ROOT, urlPath);
 
   // Prevent directory traversal outside ROOT
-  if (!filePath.startsWith(ROOT)) {
+  if (!filePath.startsWith(ROOT + path.sep)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
@@ -58,10 +59,10 @@ const server = http.createServer((req, res) => {
 
   fs.stat(filePath, (err, stat) => {
     if (err || !stat.isFile()) {
-      const index = path.join(ROOT, 'index.html');
+      const index = path.join(ROOT, '404.html');
       fs.readFile(index, (err2, data) => {
         if (err2) { res.writeHead(404); res.end('Not found'); return; }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(data);
       });
       return;
@@ -70,6 +71,9 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
 
+    if (/^\/portfolio\/environment\/cover-v1-(phone|portrait|wide)\.webp$/.test(urlPath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': stat.size,

@@ -5,7 +5,7 @@ description: Find Shlok Parekh’s projects, competition results, skills and ori
 
 # Shlok Parekh portfolio
 
-Use [the HTML overview](https://shlokparekh.xyz/overview.html) for a text version of the portfolio.
+Use [the HTML overview](https://shlokparekh.xyz/overview) for a text version of the portfolio.
 
 - Projects contains a live demo and source repository for each project.
 - Achievements lists competition rankings separately from certificates.
